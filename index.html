@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0b0b12">
+<title>Bintang di Ujung Desa — Pixel RPG</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23141226'/%3E%3Cpath d='M8 2l1.4 4.2L14 8l-4.6 1.8L8 14l-1.4-4.2L2 8l4.6-1.8z' fill='%23f2c06b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <div id="frame">
+    <canvas id="game" width="320" height="180" aria-label="Bintang di Ujung Desa — permainan piksel"></canvas>
+
+    <div id="ui" aria-live="polite">
+      <header id="hud">
+        <div id="quest-card" class="panel">
+          <div class="panel-head">
+            <span class="spark">✦</span>
+            <span class="panel-title">MISI</span>
+            <span id="quest-count">0/3</span>
+          </div>
+          <p id="quest-text">Ambil Surat Tugas di meja rumah.</p>
+        </div>
+        <div id="bag-card" class="panel">
+          <div class="panel-head">
+            <span class="panel-title">TAS</span>
+            <span class="bag-note">3 slot</span>
+            <button id="mute-btn" type="button" title="Nyalakan / matikan musik (M)" aria-label="Nyalakan atau matikan musik">♪</button>
+          </div>
+          <div id="bag-slots"></div>
+        </div>
+      </header>
+
+      <div id="toast" role="status"></div>
+
+      <div id="prompt" class="hidden">
+        <kbd>SPASI</kbd><span id="prompt-label">Bicara</span>
+      </div>
+
+      <div id="controls-hint">
+        <span><kbd>WASD</kbd>/<kbd>↑↓←→</kbd> jalan</span>
+        <span><kbd>SPASI</kbd> aksi</span>
+        <span><kbd>M</kbd> musik</span>
+      </div>
+
+      <div id="dialog" class="hidden" role="dialog" aria-label="Dialog">
+        <div id="dialog-name">Pak Budi</div>
+        <p id="dialog-text"></p>
+        <div id="dialog-hint"><kbd>SPASI</kbd> lanjut ▸</div>
+      </div>
+
+      <div id="title-screen" class="screen">
+        <div class="title-card">
+          <p class="eyebrow">✦ sebuah cerita piksel kecil ✦</p>
+          <h1>BINTANG<br><span>DI UJUNG DESA</span></h1>
+          <p class="tagline">Bantu tiga warga sebelum matahari terbenam.</p>
+          <button id="start-btn" type="button" class="pixel-btn">MULAI PETUALANGAN</button>
+          <div class="keys">
+            <span><kbd>WASD</kbd> bergerak</span>
+            <span><kbd>SPASI</kbd> bicara / ambil</span>
+            <span><kbd>M</kbd> musik</span>
+          </div>
+          <p class="credit-line">Sebuah game piksel 2D · durasi ±10 menit</p>
+        </div>
+      </div>
+
+      <div id="ending-screen" class="screen hidden">
+        <div class="ending-card">
+          <p class="eyebrow">✦ senja telah tiba ✦</p>
+          <h2>TAMAT</h2>
+          <p class="ending-line">Tiga warga terbantu. Gerbang utara pun terbuka,<br>dan bintang pertama muncul di ujung desa.</p>
+          <div class="credits">
+            <p><span>Cerita &amp; pixel art</span> Bintang di Ujung Desa</p>
+            <p><span>Musik</span> Gubahan pentatonik lembut</p>
+            <p><span>Terima kasih</span> sudah bermain sampai senja</p>
+          </div>
+          <button id="again-btn" type="button" class="pixel-btn">MAIN LAGI</button>
+          <button id="title-btn" type="button" class="link-btn">kembali ke judul</button>
+        </div>
+      </div>
+
+      <div id="pause-screen" class="screen hidden">
+        <div class="pause-card panel">
+          <p class="panel-title">JEDA SEJENAK</p>
+          <p class="pause-copy">Desa masih menunggu. Matahari belum terbenam.</p>
+          <button id="resume-btn" type="button" class="pixel-btn small">LANJUTKAN</button>
+          <button id="restart-btn" type="button" class="link-btn">mulai ulang dari rumah</button>
+          <div class="keys">
+            <span><kbd>ESC</kbd> lanjut</span>
+            <span><kbd>M</kbd> musik</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="touch-controls">
+        <div class="dpad">
+          <button type="button" class="dpad-btn up" data-key="up" aria-label="Atas">▲</button>
+          <button type="button" class="dpad-btn left" data-key="left" aria-label="Kiri">◀</button>
+          <button type="button" class="dpad-btn down" data-key="down" aria-label="Bawah">▼</button>
+          <button type="button" class="dpad-btn right" data-key="right" aria-label="Kanan">▶</button>
+        </div>
+        <button type="button" id="touch-action" aria-label="Aksi">A</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/audio.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+<script src="js/render.js"></script>
+<script src="js/debug.js"></script>
+</body>
+</html>
