@@ -924,6 +924,47 @@ const Gfx = (() => {
     return img;
   }
 
+  /* ---------------- glows & collectibles ---------------- */
+  const glowCache = new Map();
+  function glow(rgb, radius) {
+    const key = rgb + '|' + radius;
+    let img = glowCache.get(key);
+    if (img) return img;
+    const size = radius * 2;
+    const p = sheet(size, size);
+    const g = p.c.createRadialGradient(radius, radius, 1, radius, radius, radius);
+    g.addColorStop(0, 'rgba(' + rgb + ',0.55)');
+    g.addColorStop(0.45, 'rgba(' + rgb + ',0.16)');
+    g.addColorStop(1, 'rgba(' + rgb + ',0)');
+    p.c.fillStyle = g;
+    p.c.fillRect(0, 0, size, size);
+    img = p.cv;
+    glowCache.set(key, img);
+    return img;
+  }
+
+  const fireflyCache = [];
+  function firefly(frame = 0) {
+    if (fireflyCache[frame]) return fireflyCache[frame];
+    const p = sheet(16, 16);
+    const halo = p.c.createRadialGradient(8, 8, 1, 8, 8, 7);
+    halo.addColorStop(0, 'rgba(255,241,175,0.55)');
+    halo.addColorStop(0.42, 'rgba(255,216,110,0.16)');
+    halo.addColorStop(1, 'rgba(255,200,90,0)');
+    p.c.fillStyle = halo;
+    p.c.fillRect(1, 1, 14, 14);
+    const ox = frame ? 1 : 0;
+    p.px(6 + ox, 7, '#fff8d4', 3, 2);
+    p.px(7 + ox, 6, '#ffe08a', 2, 4);
+    p.px(5 + ox, 8, '#f4bd56');
+    p.px(9 + ox, 8, '#f4bd56');
+    p.px(6 + ox, 6, 'rgba(255,255,255,0.8)');
+    p.px(10 - ox, 7, 'rgba(255,236,170,0.35)');
+    p.cv.frame = frame;
+    fireflyCache[frame] = p.cv;
+    return p.cv;
+  }
+
   /* ---------------- prerendered overlays ---------------- */
   let vignette = null;
   function getVignette() {
@@ -954,6 +995,8 @@ const Gfx = (() => {
     prop,
     character,
     item,
+    glow,
+    firefly,
     getVignette,
     clearCaches,
     hash

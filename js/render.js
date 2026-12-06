@@ -36,6 +36,27 @@ function render(t) {
 /* ============================================================
    WORLD
    ============================================================ */
+function buildStaticLayer(map) {
+  const cv = document.createElement('canvas');
+  cv.width = map.w * TILE;
+  cv.height = map.h * TILE;
+  const c = cv.getContext('2d');
+  c.imageSmoothingEnabled = false;
+  for (let ty = 0; ty < map.h; ty++) {
+    for (let tx = 0; tx < map.w; tx++) {
+      const ch = map.tiles[ty][tx];
+      if (!ch || ch === 'w' || ch === 'b') continue;
+      c.drawImage(Gfx.tile(ch, tx, ty, 0), tx * TILE, ty * TILE);
+    }
+  }
+  return cv;
+}
+
+function staticLayer(map) {
+  if (!map._static) map._static = buildStaticLayer(map);
+  return map._static;
+}
+
 function renderWorld(t) {
   const map = G.map;
   const cam = getCamera();
@@ -44,19 +65,21 @@ function renderWorld(t) {
   ctx.fillStyle = '#0b0c14';
   ctx.fillRect(0, 0, VW, VH);
 
-  const tx0 = Math.floor(cam.x / TILE);
-  const tx1 = Math.ceil((cam.x + VW) / TILE);
-  const ty0 = Math.floor(cam.y / TILE);
-  const ty1 = Math.ceil((cam.y + VH) / TILE);
+  const layer = staticLayer(map);
+  const sx0 = Math.max(0, cam.x);
+  const sy0 = Math.max(0, cam.y);
+  const sw = Math.min(VW - (sx0 - cam.x), map.w * TILE - sx0);
+  const sh = Math.min(VH - (sy0 - cam.y), map.h * TILE - sy0);
+  if (sw > 0 && sh > 0) {
+    ctx.drawImage(layer, sx0, sy0, sw, sh, sx0 - cam.x, sy0 - cam.y, sw, sh);
+  }
 
-  for (let ty = ty0; ty <= ty1; ty++) {
-    for (let tx = tx0; tx <= tx1; tx++) {
-      if (tx < 0 || ty < 0 || tx >= map.w || ty >= map.h) continue;
-      const ch = map.tiles[ty][tx];
-      if (!ch) continue;
-      const frame = (ch === 'w' || ch === 'b') ? waterFrame : 0;
-      ctx.drawImage(Gfx.tile(ch, tx, ty, frame), tx * TILE - cam.x, ty * TILE - cam.y);
-    }
+  for (let i = 0; i < map.waterTiles.length; i++) {
+    const w = map.waterTiles[i];
+    const sx = w.tx * TILE - cam.x;
+    const sy = w.ty * TILE - cam.y;
+    if (sx < -TILE || sy < -TILE || sx > VW || sy > VH) continue;
+    ctx.drawImage(Gfx.tile(w.ch, w.tx, w.ty, waterFrame), sx, sy);
   }
 
   // little room framing when the map is smaller than the viewport
@@ -69,6 +92,7 @@ function renderWorld(t) {
   drawProps(cam, t, true);
   drawProps(cam, t, false);
   drawItems(cam, t);
+  drawFireflies(cam, t);
   drawEntities(cam, t);
   drawQuestMarks(cam, t);
 
@@ -85,6 +109,9 @@ function renderWorld(t) {
   }
 
   drawAmbient(cam, t);
+  drawDayTint();
+  drawLanternLight(cam, t);
+  drawCaptureFx(cam);
   ctx.drawImage(Gfx.getVignette(), 0, 0);
   drawLampGlow(cam, t);
 
@@ -98,17 +125,76 @@ function renderWorld(t) {
 }
 
 function drawProps(cam, t, rugs) {
-  const list = G.map.props
-    .filter((p) => (rugs ? p.type === 'rug' : p.type !== 'rug'))
-    .slice()
-    .sort((a, b) => (a.ty + (a.th || 1)) - (b.ty + (b.th || 1)));
-  for (const p of list) {
+  const list = rugs ? G.map.rugs : G.map.propsBack;
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i];
     let frame = 0;
     if (p.gate) frame = G.flags.gateOpen ? 1 : 0;
     const img = Gfx.prop(p.type, frame);
     const rise = p.rise || 0;
     ctx.drawImage(img, Math.round(p.tx * TILE - cam.x), Math.round(p.ty * TILE - cam.y - rise));
   }
+}
+
+function drawFireflies(cam, t) {
+  const list = G.map.fireflies || [];
+  for (let i = 0; i < list.length; i++) {
+    const f = list[i];
+    if (G.fireflies.includes(f.id)) continue;
+    const bob = Math.sin(t * 2.1 + f.phase) * 2;
+    const pulse = 0.68 + 0.32 * Math.sin(t * 3.1 + f.phase * 2);
+    const sx = Math.round(f.x - cam.x);
+    const sy = Math.round(f.y + bob - cam.y);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = pulse * 0.8;
+    ctx.drawImage(Gfx.glow('255,216,120', 18), sx - 18, sy - 18);
+    ctx.restore();
+    const frame = Math.floor(t * 2.4 + f.phase) % 2;
+    ctx.drawImage(Gfx.firefly(frame), sx - 8, sy - 8);
+  }
+}
+
+function drawCaptureFx(cam) {
+  const fx = G.captureFx;
+  if (!fx || fx.mapId !== G.mapId) return;
+  const k = clamp(fx.t / 0.75, 0, 1);
+  const a = 1 - k;
+  const cx = fx.x - cam.x;
+  const cy = fx.y - cam.y;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = 'rgba(255,236,170,' + (a * 0.7).toFixed(3) + ')';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 3 + k * 16, 0, Math.PI * 2);
+  ctx.stroke();
+  for (let i = 0; i < 6; i++) {
+    const ang = i * 1.047 + k * 0.6;
+    const r = 4 + k * 14;
+    ctx.fillStyle = 'rgba(255,244,190,' + (a * 0.9).toFixed(3) + ')';
+    ctx.fillRect(Math.round(cx + Math.cos(ang) * r), Math.round(cy + Math.sin(ang) * r), 1, 1);
+  }
+  ctx.restore();
+}
+
+function drawDayTint() {
+  const d = G.dayT;
+  if (d <= 0.02) return;
+  ctx.fillStyle = 'rgba(255,146,78,' + (0.075 * d).toFixed(3) + ')';
+  ctx.fillRect(0, 0, VW, VH);
+  ctx.fillStyle = 'rgba(84,56,120,' + (0.075 * d * d).toFixed(3) + ')';
+  ctx.fillRect(0, 0, VW, VH);
+}
+
+function drawLanternLight(cam, t) {
+  if (G.mapId !== 'forest' || !hasItem('lantern')) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = 0.55 + 0.06 * Math.sin(t * 4.2);
+  ctx.drawImage(Gfx.glow('255,198,102', 56),
+    Math.round(G.player.x - 56 - cam.x), Math.round(G.player.y - 12 - 56 - cam.y));
+  ctx.restore();
 }
 
 function drawItems(cam, t) {
@@ -128,11 +214,12 @@ function drawItems(cam, t) {
     }
 
     if (item.id === 'lantern') {
-      const g = ctx.createRadialGradient(item.x - cam.x, item.y - 6 - cam.y, 1, item.x - cam.x, item.y - 6 - cam.y, 20 + Math.sin(t * 3) * 2);
-      g.addColorStop(0, 'rgba(255,206,110,0.30)');
-      g.addColorStop(1, 'rgba(255,190,90,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(item.x - cam.x - 26, item.y - cam.y - 32, 52, 52);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.5 + 0.08 * Math.sin(t * 3);
+      ctx.drawImage(Gfx.glow('255,206,110', 26),
+        Math.round(item.x - 26 - cam.x), Math.round(item.y - 12 - 26 - cam.y));
+      ctx.restore();
     }
 
     ctx.drawImage(Gfx.item(item.icon), sx, sy);
@@ -248,17 +335,14 @@ function drawAmbient(cam, t) {
 function drawLampGlow(cam, t) {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
+  const glow = Gfx.glow('255,196,96', 44);
   for (const p of G.map.props) {
     if (p.type !== 'lamp') continue;
     const cx = p.tx * TILE + 8 - cam.x;
     const cy = p.ty * TILE - 7 - cam.y;
     const flicker = 0.9 + 0.1 * Math.sin(t * 5 + p.tx);
-    const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, 42);
-    g.addColorStop(0, 'rgba(255,196,96,' + (0.16 * flicker).toFixed(3) + ')');
-    g.addColorStop(0.5, 'rgba(255,170,70,' + (0.06 * flicker).toFixed(3) + ')');
-    g.addColorStop(1, 'rgba(255,150,60,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(cx - 44, cy - 44, 88, 88);
+    ctx.globalAlpha = 0.7 * flicker;
+    ctx.drawImage(glow, Math.round(cx - 44), Math.round(cy - 44));
   }
   ctx.restore();
 }
@@ -546,6 +630,29 @@ function renderEnding(t) {
     ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
   }
 
+  // collected fireflies spiral home toward the watchtower
+  if (G.fireflies.length >= fireflyTotal()) {
+    const rise = clamp(G.endingT / 10, 0, 1);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 26; i++) {
+      const k = (i / 26 + t * 0.028) % 1;
+      const ang = i * 1.71 + t * 0.32;
+      const radius = (7 + k * 26) * (1 - k * 0.35);
+      const x = 276 + Math.cos(ang) * radius;
+      const y = 149 - k * 112 + Math.sin(ang) * 3;
+      const a = (0.25 + 0.55 * Math.sin(t * 2.2 + i * 1.3)) * rise;
+      if (a <= 0) continue;
+      ctx.fillStyle = 'rgba(255,226,140,' + a.toFixed(2) + ')';
+      ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+      if (i % 4 === 0) {
+        ctx.fillStyle = 'rgba(255,214,110,' + (a * 0.16).toFixed(2) + ')';
+        ctx.fillRect(Math.round(x) - 2, Math.round(y) - 2, 5, 5);
+      }
+    }
+    ctx.restore();
+  }
+
   ctx.drawImage(Gfx.getVignette(), 0, 0);
   const a = fadeAlpha();
   if (a > 0.001) {
@@ -582,16 +689,17 @@ function renderTestResults() {
   ctx.fillText(pass + '/' + results.length + ' pemeriksaan lulus', 10, 27);
 
   const half = Math.ceil(results.length / 2);
-  const colX = [10, 168];
+  const colX = [8, 164];
+  const rowH = 9.5;
   ctx.font = '6px monospace';
   results.forEach((r, i) => {
     const col = i < half ? 0 : 1;
     const row = i < half ? i : i - half;
     const x = colX[col];
-    const y = 42 + row * 12;
+    const y = 35 + row * rowH;
     const label = (r.ok ? 'OK   ' : 'FAIL ') + r.name;
     ctx.fillStyle = r.ok ? '#9fe6ac' : '#ff9b8a';
-    ctx.fillText(label.slice(0, 42), x, y);
-    if (label.length > 42) ctx.fillText(label.slice(42, 84), x + 17, y + 6);
+    ctx.fillText(label.slice(0, 41), x, y);
+    if (label.length > 41) ctx.fillText(label.slice(41, 82), x + 17, y + 5);
   });
 }

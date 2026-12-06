@@ -34,6 +34,24 @@ const World = (() => {
     }
   }
 
+  /* Pre-compute render lists once per map so the frame loop never sorts. */
+  function finalizeMap(map) {
+    map.rugs = map.props.filter((p) => p.type === 'rug');
+    map.propsBack = map.props
+      .filter((p) => p.type !== 'rug')
+      .slice()
+      .sort((a, b) => (a.ty + (a.th || 1)) - (b.ty + (b.th || 1)));
+    map.waterTiles = [];
+    for (let ty = 0; ty < map.h; ty++) {
+      for (let tx = 0; tx < map.w; tx++) {
+        const ch = map.tiles[ty][tx];
+        if (ch === 'w' || ch === 'b') map.waterTiles.push({ ch, tx, ty });
+      }
+    }
+    map.fireflies = (map.fireflies || []).map((f, i) => Object.assign({ phase: i * 1.37 }, f));
+    return map;
+  }
+
   function mulberry32(a) {
     return function () {
       a |= 0;
@@ -70,6 +88,9 @@ const World = (() => {
       npcs: [],
       items: [
         { id: 'letter', icon: 'letter', x: 144, y: 42, label: 'Baca surat' }
+      ],
+      fireflies: [
+        { id: 'home-kunang', x: tcx(6), y: tcy(6) }
       ],
       interactables: [
         { id: 'bed', x: 48, y: 50, label: 'Periksa kasur' }
@@ -188,6 +209,11 @@ const World = (() => {
       items: [
         { id: 'flour', icon: 'flour', x: 200, y: 200, label: 'Ambil tepung', requires: 'budiStarted' }
       ],
+      fireflies: [
+        { id: 'village-well', x: tcx(15), y: tcy(8) },
+        { id: 'village-bridge', x: tcx(22), y: tcy(13) },
+        { id: 'village-flowers', x: tcx(25), y: tcy(16) }
+      ],
       interactables: [
         { id: 'well', x: tcx(15), y: tcy(10), label: 'Periksa sumur' },
         { id: 'signBakery', x: tcx(4), y: tcy(9), label: 'Baca papan' },
@@ -285,6 +311,10 @@ const World = (() => {
       items: [
         { id: 'lantern', icon: 'lantern', x: tcx(21), y: 6 * TILE + 6, label: 'Ambil lentera' }
       ],
+      fireflies: [
+        { id: 'forest-pond', x: tcx(10), y: tcy(10) },
+        { id: 'forest-nook', x: tcx(19), y: tcy(7) }
+      ],
       interactables: [
         { id: 'signForest', x: tcx(9), y: tcy(10), label: 'Baca papan' }
       ],
@@ -296,9 +326,9 @@ const World = (() => {
 
   function createMaps() {
     return {
-      home: buildHome(),
-      village: buildVillage(),
-      forest: buildForest()
+      home: finalizeMap(buildHome()),
+      village: finalizeMap(buildVillage()),
+      forest: finalizeMap(buildForest())
     };
   }
 

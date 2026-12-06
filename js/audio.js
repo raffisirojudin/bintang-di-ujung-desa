@@ -192,6 +192,22 @@ const AudioEngine = (() => {
     tone(293.66, t + 0.08, 0.28, 'triangle', 0.035, sfxBus, 0.01);
   }
 
+  function sparkle() {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    [1174.66, 1567.98, 2093.0].forEach((f, i) => {
+      tone(f, t + i * 0.06, 0.24, 'sine', 0.05, sfxBus, 0.004);
+    });
+    tone(2637.02, t + 0.16, 0.4, 'sine', 0.026, sfxBus, 0.01);
+  }
+
+  function saveChime() {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    tone(523.25, t, 0.2, 'sine', 0.038, sfxBus, 0.01);
+    tone(783.99, t + 0.09, 0.32, 'sine', 0.03, sfxBus, 0.01);
+  }
+
   return {
     init,
     playMusic,
@@ -203,6 +219,8 @@ const AudioEngine = (() => {
     pickup,
     success,
     deny,
-    door
+    door,
+    sparkle,
+    saveChime
   };
 })();

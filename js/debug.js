@@ -43,12 +43,22 @@ function setupDebugOrTests() {
   G.debug = true;
 
   if (mode === 'ending') {
+    const ff = parseInt(params.get('ff'), 10);
+    if (Number.isFinite(ff)) {
+      const ids = [];
+      Object.keys(G.maps).forEach((id) => {
+        (G.maps[id].fireflies || []).forEach((f) => ids.push(f.id));
+      });
+      G.fireflies = ids.slice(0, clamp(ff, 0, ids.length));
+    }
     G.scene = 'ending';
     G.endingT = 8;
     G.endingShown = true;
+    G.completedAt = Date.now();
     document.body.classList.remove('playing');
     document.body.classList.add('hud-off', 'ending-mode');
     dom.endingScreen.classList.remove('hidden');
+    updateEndingCopy();
     dom.endingScreen.classList.add('show');
     G.last = performance.now();
     G.fade = { active: false, t: 0, phase: 'in', cb: null, dur: 0.3 };
@@ -99,9 +109,9 @@ function setupDebugOrTests() {
 
   if (mode === 'dialog') {
     openDialog('Pak Budi', [
-      'Selamat datang, asisten kurir baru! Aku sedang membuat roti, tapi Tepung Gandumku habis.',
-      'Mungkin masih ada karung tepung di dekat sumur desa.',
-      'Tolong ambilkan, nanti kuberi Roti Hangat untuk Bu Sari yang sedang berjaga di jalur timur.'
+      'Selamat datang, asisten kurir baru! Aku Pak Budi. Adonan roti bintangku berhenti karena tepung habis.',
+      'Semalam karung tepungku kutaruh di dekat sumur alun-alun. Entah kenapa pagi ini hilang.',
+      'Tolong ambilkan. Nanti kuberi Roti Hangat untuk Bu Sari yang berjaga di jalur timur.'
     ]);
     G.dialog.shown = G.dialog.lines[0].length;
     G.dialog.lastShown = G.dialog.lines[0].length;
@@ -134,6 +144,16 @@ function runQuestTests() {
   if (G.target) useTarget(G.target);
   advanceAllDialogs();
   ok('surat bisa diambil', G.flags.letterTaken && hasItem('letter'));
+
+  const homeFirefly = G.maps.home.fireflies[0];
+  G.player.x = homeFirefly.x;
+  G.player.y = homeFirefly.y + 4;
+  updateTarget();
+  ok('kunang-kunang bisa ditargetkan',
+    G.target && G.target.kind === 'firefly' && G.target.ref.id === homeFirefly.id);
+  if (G.target) useTarget(G.target);
+  ok('kunang-kunang tertangkap', G.fireflies.includes(homeFirefly.id));
+  ok('HUD kunang-kunang diperbarui', /1\/6/.test(dom.fireflyCount.textContent));
 
   const budi = G.maps.village.npcs.find((n) => n.id === 'budi');
   talkBudi(budi);
@@ -196,6 +216,18 @@ function runQuestTests() {
     G.flags.rakaDone && G.flags.gateOpen && !hasItem('lantern'));
   ok('gerbang terbuka bisa dilewati',
     !boxBlocked({ x: tcx(14) - 5, y: tcy(1) - 7, w: 10, h: 9 }));
+
+  // save round-trip (pure data, never written to localStorage)
+  ok('save tidak valid ditolak', SaveSystem.applyData({ v: 999 }) === null);
+  const snap = SaveSystem.serialize();
+  snap.playTime = 123.4;
+  const loaded = SaveSystem.applyData(snap);
+  ok('save memuat misi & kunang-kunang',
+    snap.flags.rakaDone && snap.flags.gateOpen && snap.fireflies.length === 1);
+  ok('save dapat dipulihkan',
+    !!loaded && G.flags.rakaDone && G.flags.gateOpen && hasItem('letter') && !hasItem('lantern'));
+  ok('waktu bermain dipulihkan', Math.abs(G.playTime - 123.4) < 0.1);
+  ok('pemain dipulihkan di peta desa', G.mapId === 'village' && G.scene === 'play');
 
   // house door transition
   G.player.grace = 0;
