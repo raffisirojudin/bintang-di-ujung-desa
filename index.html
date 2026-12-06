@@ -19,6 +19,7 @@
           <div class="panel-head">
             <span class="spark">✦</span>
             <span class="panel-title">MISI</span>
+            <span id="chapter-tag" class="chapter-tag">BAB 1</span>
             <span id="firefly-count" class="firefly-count">✦ 0/6</span>
             <span id="quest-count">0/3</span>
           </div>
@@ -35,6 +36,11 @@
       </header>
 
       <div id="toast" role="status"></div>
+
+      <div id="chapter-banner" class="hidden" aria-live="polite">
+        <p class="chapter-kicker">BAB 2</p>
+        <h3>CAHAYA DI BUKIT MENARA</h3>
+      </div>
 
       <div id="prompt" class="hidden">
         <kbd>SPASI</kbd><span id="prompt-label">Bicara</span>
@@ -56,7 +62,7 @@
         <div class="title-card">
           <p class="eyebrow">✦ sebuah cerita piksel kecil ✦</p>
           <h1>BINTANG<br><span>DI UJUNG DESA</span></h1>
-          <p class="tagline">Bantu tiga warga dan kumpulkan kunang-kunang<br>sebelum matahari terbenam.</p>
+          <p class="tagline">Pulanglah ke desa, bantu tiga warga,<br>dan nyalakan menara yang telah lama gelap.</p>
           <div class="title-actions">
             <button id="continue-btn" type="button" class="pixel-btn hidden">LANJUTKAN PERJALANAN</button>
             <button id="start-btn" type="button" class="pixel-btn">MULAI PETUALANGAN</button>
@@ -67,21 +73,22 @@
             <span><kbd>SPASI</kbd> bicara / ambil</span>
             <span><kbd>M</kbd> musik</span>
           </div>
-          <p class="credit-line">Sebuah game piksel 2D · durasi ±10–15 menit</p>
+          <p class="credit-line">Sebuah game piksel 2D · 2 bab · durasi ±20–30 menit</p>
           <p class="rotate-hint">↻ Putar HP ke lanskap untuk layar lebih lega</p>
         </div>
       </div>
 
       <div id="ending-screen" class="screen hidden">
         <div class="ending-card">
-          <p class="eyebrow">✦ senja telah tiba ✦</p>
+          <p class="eyebrow">✦ cahaya telah pulang ✦</p>
           <h2>TAMAT</h2>
-          <p id="ending-line" class="ending-line">Tiga warga terbantu. Gerbang utara pun terbuka,<br>dan bintang pertama muncul di ujung desa.</p>
+          <p id="ending-line" class="ending-line">Kau menyalakan menara. Cahaya merambat dari puncak bukit ke setiap jendela desa,<br>dan untuk pertama kalinya setelah tujuh tahun, malam tidak terasa dingin.</p>
           <p id="ending-bonus" class="ending-bonus"></p>
           <div class="credits">
             <p><span>Cerita &amp; pixel art</span> Bintang di Ujung Desa</p>
+            <p><span>Bab</span> Surat yang Menunggu · Cahaya di Bukit Menara</p>
             <p><span>Musik</span> Gubahan pentatonik lembut</p>
-            <p><span>Terima kasih</span> sudah bermain sampai senja</p>
+            <p><span>Terima kasih</span> sudah berjalan pulang</p>
           </div>
           <button id="again-btn" type="button" class="pixel-btn">MAIN LAGI</button>
           <button id="title-btn" type="button" class="link-btn">kembali ke judul</button>
@@ -124,6 +131,7 @@
 <script src="js/audio.js"></script>
 <script src="js/gfx.js"></script>
 <script src="js/world.js"></script>
+<script src="js/story.js"></script>
 <script src="js/save.js"></script>
 <script src="js/game.js"></script>
 <script src="js/render.js"></script>

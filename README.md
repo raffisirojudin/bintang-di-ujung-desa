@@ -1,6 +1,6 @@
 # Bintang di Ujung Desa
 
-Game piksel 2D top-down bertema *cozy adventure* untuk browser. Kamu adalah asisten kurir baru yang harus membantu tiga warga desa sebelum matahari terbenam — sekaligus memulangkan kunang-kunang penuntun ke menara tua. Satu sesi selesai dalam ±10–15 menit. Progres tersimpan otomatis di perangkat.
+Game piksel 2D top-down bertema *cozy adventure* untuk browser. Tujuh tahun setelah ibunya menghilang di menara tua, seorang kurir pulang ke desa untuk menyalakan kembali bintang yang padam. Bantu tiga warga di Bab 1, lalu naik ke Bukit Menara di Bab 2. Satu sesi selesai dalam ±20–30 menit. Progres tersimpan otomatis di perangkat.
 
 - **Genre:** 2D top-down cozy / adventure pixel RPG
 - **Platform:** Browser modern (HTML5 Canvas)
@@ -35,27 +35,38 @@ Lalu buka `http://localhost:8000`.
 
 Di perangkat sentuh, tombol arah dan tombol **A** muncul otomatis. Mode lanskap memberi area bermain yang lebih lega. Interaksi dengan kasur di rumah menyimpan progres secara manual, tetapi permainan juga menyimpan otomatis saat misi, item, dan kunang-kunang berubah.
 
-## Alur Misi (spoiler)
+## Alur Cerita (spoiler)
 
-1. Ambil **Surat Tugas** di meja rumah.
+### Bab 1 — Surat yang Menunggu
+
+1. Baca prolog di rumah, lalu ambil **Surat Tugas** di meja.
 2. Temui **Pak Budi** di toko roti, lalu cari **Tepung Gandum** di dekat sumur alun-alun.
 3. Antar tepung ke Pak Budi untuk mendapat **Roti Hangat**.
 4. Berikan roti ke **Bu Sari** di jalur timur desa — jalur hutan terbuka.
 5. Cari **Lentera Tua** di sudut timur laut **Hutan Pinggir Desa**.
-6. Kembalikan lentera ke **Raka** di gerbang utara.
-7. **Opsional:** kumpulkan 6 **Kunang-kunang Penuntun** (1 di rumah, 3 di desa, 2 di hutan) untuk membuka akhir yang lebih terang.
-8. Lewati gerbang yang terbuka untuk melihat senja dan kredit.
+6. Kembalikan lentera ke **Raka** di gerbang utara. Gerbang pun terbuka.
+7. **Opsional:** kumpulkan 6 **Kunang-kunang Penuntun** (1 di rumah, 3 di desa, 2 di hutan) untuk akhir yang lebih terang.
+
+### Bab 2 — Cahaya di Bukit Menara
+
+8. Lewati Gerbang Utara untuk masuk ke **Bukit Menara**.
+9. Susuri jalan setapak dan sentuh **3 pecahan kenangan** tentang masa kecil bersama Ibu Laras.
+10. Setelah ketiga kenangan menyatu, **cahaya Ibu** muncul di depan menara. Bicaralah padanya untuk menyelesaikan cerita.
+11. Ending berubah sesuai jumlah kunang-kunang yang kau bawa.
 
 ## Fitur
 
-- 3 peta: **Rumah Pemain** (12×10), **Desa Utama** (30×25), **Hutan Pinggir Desa** (25×20).
+- 4 peta: **Rumah Pemain** (12×10), **Desa Utama** (30×25), **Hutan Pinggir Desa** (25×20), **Bukit Menara** (28×26).
+- **2 bab** dengan banner transisi, tujuan HUD yang berganti, dan penutup cerita.
+- **Pecahan kenangan** di Bab 2: tiga objek interaktif yang membuka cahaya Ibu di depan menara.
 - Gerak + collision terhadap dinding, air, pohon, properti, dan NPC.
 - Kotak dialog dengan nama pembicara, efek teks berjalan, penanda misi di atas NPC, dan dialog yang berubah mengikuti progres.
+- **Seluruh teks cerita dipisahkan** ke `js/story.js`; logika game hanya memanggil fungsi cerita berdasarkan flag progres.
 - Tas 3 slot dengan ikon item yang digambar prosedural.
 - **6 kunang-kunang penuntun** sebagai koleksi eksplorasi; jumlahnya tampil di HUD dan memengaruhi teks serta suasana ending.
 - **Siklus senja** ringan: warna dunia menghangat seiring misi dan kunang-kunang yang dikumpulkan.
 - **Lentera tua** memberi cahaya hangat di hutan setelah ditemukan.
-- **Save/load otomatis** ke `localStorage`: posisi pemain, peta, inventaris, misi, kunang-kunang, item yang sudah diambil, dan posisi NPC. Tersedia tombol **Lanjutkan**, **Simpan Sekarang**, dan kembali ke judul.
+- **Save/load otomatis** ke `localStorage`: posisi pemain, peta, inventaris, misi, kenangan, kunang-kunang, item yang sudah diambil, dan posisi NPC. Tersedia tombol **Lanjutkan**, **Simpan Sekarang**, dan kembali ke judul.
 - Transisi peta dengan fade dan suara pintu.
 - Layar judul animasi (langit malam, bintang jatuh, siluet desa) dengan ringkasan progres tersimpan.
 - Layar ending berupa pemandangan bukit saat senja + kredit, dengan variasi bonus bila semua kunang-kunang terkumpul.
@@ -80,7 +91,8 @@ style.css           Tampilan UI, font pixel, layout responsif, kontrol sentuh
 assets/fonts/       Font lokal (Pixelify Sans, Press Start 2P)
 js/audio.js         Mesin audio WebAudio (BGM + SFX)
 js/gfx.js           Generator pixel art prosedural (tile, karakter, item, properti, glow)
-js/world.js         Definisi 3 peta, collision set, NPC, item, kunang-kunang, exit
+js/world.js         Definisi 4 peta, collision set, NPC, item, kenangan, kunang-kunang, exit
+js/story.js         Data cerita & dialog terpisah (prolog, NPC, kenangan, ending)
 js/save.js          Save/load localStorage (versi, sanitasi, ringkasan progres)
 js/game.js          State game, input, movement, dialog, misi, transisi, HUD, save trigger
 js/render.js        Render dunia, layar judul, ending, dan halaman self-test
@@ -95,10 +107,11 @@ js/debug.js         Debug view + self-test otomatis, memanggil boot()
 | `?debug=home` | Mulai di rumah |
 | `?debug=village` | Mulai di desa |
 | `?debug=forest` | Mulai di hutan |
+| `?debug=hill` | Mulai di Bukit Menara (Bab 2); tambahkan `&m=1..3` untuk jumlah kenangan |
 | `?debug=dialog` | Desa + dialog Pak Budi terbuka |
 | `?debug=ending` | Layar ending (tambahkan `&ff=6` untuk semua kunang-kunang) |
 | `?debug=pause` | Layar jeda |
-| `?test=1` | Jalankan 29 pemeriksaan logika (misi, collision, transisi, save, ending) |
+| `?test=1` | Jalankan 48 pemeriksaan logika (misi Bab 1, collision, transisi, Bab 2, kenangan, save, ending) |
 | `&fps=1` | Tampilkan penghitung FPS di pojok kanan atas |
 
 Parameter tambahan untuk debug peta: `&x=14&y=12` (posisi tile) dan `&dir=up|down|left|right`.
@@ -108,13 +121,14 @@ Contoh:
 ```
 http://localhost:8000/index.html?debug=village&x=26&y=13
 http://localhost:8000/index.html?debug=village&fps=1
+http://localhost:8000/index.html?debug=hill&m=2&x=21&y=14
 http://localhost:8000/index.html?test=1
 ```
 
 ## Catatan Teknis
 
 - Tidak ada sistem combat, cuaca, atau kebutuhan statistik. Siklus senja hanya memengaruhi warna dan suasana.
-- Save memakai `localStorage` dengan versi data; save yang rusak/tidak cocok diabaikan tanpa menghentikan game. Mode debug dan self-test tidak pernah menulis save.
+- Save memakai `localStorage` dengan versi data; save lama tetap dapat dimuat dan flag baru (Bab 2/kenangan) diisi nilai bawaan. Save yang rusak/tidak cocok diabaikan tanpa menghentikan game. Mode debug dan self-test tidak pernah menulis save.
 - Tanpa framework, bundler, maupun CDN.
 - Font **Pixelify Sans** dan **Press Start 2P** disertakan dalam format WOFF2 (SIL Open Font License).
 - Skrip dimuat berurutan sebagai classic script agar tetap berjalan dari `file://`.

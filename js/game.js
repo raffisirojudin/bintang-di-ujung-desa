@@ -22,6 +22,8 @@ const dom = {
   fireflyCount: $('firefly-count'),
   bagSlots: $('bag-slots'),
   muteBtn: $('mute-btn'),
+  chapterTag: $('chapter-tag'),
+  chapterBanner: $('chapter-banner'),
   toast: $('toast'),
   prompt: $('prompt'),
   promptLabel: $('prompt-label'),
@@ -49,27 +51,9 @@ const dom = {
   fpsMeter: $('fps-meter')
 };
 
-const ITEM_INFO = {
-  letter: { name: 'Surat Tugas' },
-  flour: { name: 'Tepung Gandum' },
-  bread: { name: 'Roti Hangat' },
-  lantern: { name: 'Lentera Tua' }
-};
+const ITEM_INFO = Story.items;
 
-const NAME_STYLES = {
-  'Pak Budi': { bg: 'linear-gradient(180deg,#f0cc84,#d3a252)', fg: '#2a1b10' },
-  'Bu Sari': { bg: 'linear-gradient(180deg,#c2e39c,#84b06b)', fg: '#1e2a16' },
-  'Raka': { bg: 'linear-gradient(180deg,#aec8ec,#7591ba)', fg: '#14202e' },
-  'Narasi': { bg: 'linear-gradient(180deg,#dbc9f2,#a98fd0)', fg: '#211428' },
-  'Surat Tugas': { bg: 'linear-gradient(180deg,#f4e6c8,#d8c39b)', fg: '#2a2118' },
-  'Tas': { bg: 'linear-gradient(180deg,#e8dcc4,#c8b58f)', fg: '#2a2118' },
-  'Sumur Desa': { bg: 'linear-gradient(180deg,#b9c6d0,#8e9ca8)', fg: '#151c22' },
-  'Papan Toko': { bg: 'linear-gradient(180deg,#d3b184,#a98554)', fg: '#241a10' },
-  'Papan Jembatan': { bg: 'linear-gradient(180deg,#d3b184,#a98554)', fg: '#241a10' },
-  'Papan Hutan': { bg: 'linear-gradient(180deg,#c9d8a6,#93ad74)', fg: '#1c2416' },
-  'Kasur': { bg: 'linear-gradient(180deg,#d9c6e8,#ad94c4)', fg: '#241a2e' },
-  'Kunang-kunang': { bg: 'linear-gradient(180deg,#ffe7a0,#d8a94e)', fg: '#2a1d08' }
-};
+const NAME_STYLES = Story.nameStyles;
 
 const G = {
   scene: 'title',
@@ -104,6 +88,7 @@ const G = {
   endingShown: false,
   endingTimer: null,
   toastTimer: null,
+  chapterTimer: null,
   debug: false,
   testResults: null
 };
@@ -147,7 +132,30 @@ function defaultFlags() {
     sariDone: false,
     rakaDone: false,
     gateOpen: false,
+    ch2Started: false,
+    memory1: false,
+    memory2: false,
+    memory3: false,
+    ch2Done: false,
     ending: false
+  };
+}
+
+function memoryCount() {
+  const f = G.flags;
+  return (f.memory1 ? 1 : 0) + (f.memory2 ? 1 : 0) + (f.memory3 ? 1 : 0);
+}
+
+function allMemories() {
+  return memoryCount() >= 3;
+}
+
+function storyState() {
+  return {
+    flags: G.flags,
+    has: hasItem,
+    fireflies: G.fireflies.length,
+    fireflyTotal: fireflyTotal()
   };
 }
 
@@ -165,6 +173,7 @@ function recomputeDayT() {
   const k = (done / 3) * 0.62 + (G.fireflies.length / total) * 0.38;
   G.dayT = clamp(k, 0, 1);
   if (f.gateOpen) G.dayT = Math.max(G.dayT, 0.82);
+  if (f.ch2Started) G.dayT = Math.max(G.dayT, 0.94);
 }
 
 function formatClock(ts) {
@@ -275,17 +284,27 @@ function objectiveText() {
     if (hasItem('lantern')) return 'Kembalikan Lentera Tua ke Raka di gerbang utara.';
     return 'Cari Lentera Tua di Hutan Pinggir Desa.';
   }
-  if (G.fireflies.length < fireflyTotal()) {
-    return 'Kumpulkan kunang-kunang, lalu lewati Gerbang Utara.';
+  if (f.ch2Started || G.mapId === 'hill') {
+    if (!allMemories()) {
+      return 'Kumpulkan pecahan kenangan di Bukit Menara (' + memoryCount() + '/3).';
+    }
+    return 'Temui cahaya di depan menara.';
   }
-  return 'Lewati Gerbang Utara dan nyalakan menara.';
+  if (G.fireflies.length < fireflyTotal()) {
+    return 'Kunang-kunang masih berserakan. Lewati Gerbang Utara bila siap.';
+  }
+  return 'Lewati Gerbang Utara dan naik ke Bukit Menara.';
 }
 
 function updateHud() {
   const f = G.flags;
+  const chapter2 = f.ch2Started || G.mapId === 'hill';
   const done = (f.budiDone ? 1 : 0) + (f.sariDone ? 1 : 0) + (f.rakaDone ? 1 : 0);
   recomputeDayT();
-  if (dom.questCount) dom.questCount.textContent = done + '/3';
+  if (dom.chapterTag) dom.chapterTag.textContent = chapter2 ? 'BAB 2' : 'BAB 1';
+  if (dom.questCount) {
+    dom.questCount.textContent = chapter2 ? memoryCount() + '/3' : done + '/3';
+  }
   if (dom.questText) dom.questText.textContent = objectiveText();
   if (dom.fireflyCount) {
     const total = fireflyTotal();
@@ -300,6 +319,22 @@ function toast(msg) {
   dom.toast.classList.add('show');
   clearTimeout(G.toastTimer);
   G.toastTimer = setTimeout(() => dom.toast.classList.remove('show'), 2700);
+}
+
+function showChapterBanner(kicker, title) {
+  if (!dom.chapterBanner) return;
+  if (/[?&]test=1/.test(location.search)) return;
+  const kick = dom.chapterBanner.querySelector('.chapter-kicker');
+  const head = dom.chapterBanner.querySelector('h3');
+  if (kick) kick.textContent = kicker;
+  if (head) head.textContent = title;
+  clearTimeout(G.chapterTimer);
+  dom.chapterBanner.classList.remove('hidden', 'show');
+  requestAnimationFrame(() => dom.chapterBanner.classList.add('show'));
+  G.chapterTimer = setTimeout(() => {
+    dom.chapterBanner.classList.remove('show');
+    G.chapterTimer = setTimeout(() => dom.chapterBanner.classList.add('hidden'), 450);
+  }, 3200);
 }
 
 function setPrompt(show, label) {
@@ -350,6 +385,7 @@ function resetGame() {
   G.endingShown = false;
   clearTimeout(G.endingTimer);
   clearTimeout(G.toastTimer);
+  clearTimeout(G.chapterTimer);
   keys.up = keys.down = keys.left = keys.right = false;
   dom.dialog.classList.add('hidden');
   dom.prompt.classList.add('hidden');
@@ -357,6 +393,8 @@ function resetGame() {
   dom.endingScreen.classList.add('hidden');
   dom.endingScreen.classList.remove('show');
   dom.toast.classList.remove('show');
+  if (dom.chapterBanner) dom.chapterBanner.classList.add('hidden');
+  if (dom.chapterBanner) dom.chapterBanner.classList.remove('show');
   document.body.classList.remove('ending-mode', 'hud-off', 'playing');
   updateHud();
 }
@@ -376,7 +414,10 @@ function refreshTitleSave() {
   dom.startBtn.textContent = 'MULAI BARU';
   dom.startBtn.classList.add('secondary');
   dom.saveNote.classList.remove('hidden');
-  dom.saveNote.innerHTML = 'Progres tersimpan · <strong>' + info.questDone + '/3</strong> misi · ' +
+  const progress = info.chapter === 2
+    ? info.memories + '/3 kenangan'
+    : info.questDone + '/3 misi';
+  dom.saveNote.innerHTML = 'Progres tersimpan · <strong>' + progress + '</strong> · ' +
     '<strong>' + info.fireflies + '/6</strong> kunang-kunang · ' + formatDuration(info.playTime);
 }
 
@@ -399,11 +440,12 @@ function newGame(showIntro) {
   updatePauseSaveNote();
   if (typeof SaveSystem !== 'undefined') SaveSystem.save('new');
   if (showIntro !== false) {
-    openDialog('Narasi', [
-      'Matahari belum terbenam, tetapi bintang pertama di menara tua sudah lama tidak menyala.',
-      'Kamu asisten kurir baru. Malam ini, seluruh desa berharap bintang itu kembali.',
-      'Mulailah dari Surat Tugas di meja. Bantu tiga warga — dan kumpulkan kunang-kunang di jalan.'
-    ]);
+    openDialog('Narasi', Story.prologue, {
+      onEnd: () => {
+        showChapterBanner('BAB 1', 'SURAT YANG MENUNGGU');
+        queueSave('chapter1');
+      }
+    });
   }
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
 }
@@ -715,6 +757,7 @@ function boxBlocked(box, ignoreNpc = null) {
     if (rectsOverlap(box, pr)) return true;
   }
   for (const n of map.npcs) {
+    if (n.hidden) continue;
     if (ignoreNpc && n.id === ignoreNpc) continue;
     if (rectsOverlap(box, npcBox(n))) return true;
   }
@@ -764,6 +807,17 @@ function enterMap(id, spawn) {
   setPrompt(false);
   AudioEngine.door();
   updateHud();
+
+  if (id === 'hill' && !G.flags.ch2Started) {
+    G.flags.ch2Started = true;
+    updateHud();
+    openDialog('Narasi', Story.chapter2Intro, {
+      onEnd: () => {
+        showChapterBanner('BAB 2', 'CAHAYA DI BUKIT MENARA');
+        queueSave('chapter2');
+      }
+    });
+  }
 }
 
 function beginFade(cb, dur = 0.24) {
@@ -812,24 +866,15 @@ function checkExits() {
 }
 
 function updateEndingCopy() {
-  const total = fireflyTotal();
-  const got = G.fireflies.length;
-  const all = got >= total;
-  if (dom.endingLine) {
-    dom.endingLine.innerHTML = all
-      ? 'Tiga warga terbantu. Gerbang utara terbuka,<br>dan kunang-kunang yang kau kumpulkan naik ke menara —<br>menjadi bintang pertama di ujung desa.'
-      : 'Tiga warga terbantu. Gerbang utara pun terbuka,<br>dan bintang pertama muncul di ujung desa.';
-  }
-  if (dom.endingBonus) {
-    dom.endingBonus.textContent = all
-      ? '✦ Kunang-kunang penuntun ' + got + '/' + total + ' — langit malam menyala untukmu'
-      : '✦ Kunang-kunang penuntun ' + got + '/' + total + ' — masih ada cahaya yang menunggu';
-  }
+  const copy = Story.ending({ fireflies: G.fireflies.length, fireflyTotal: fireflyTotal() });
+  if (dom.endingLine) dom.endingLine.innerHTML = copy.line;
+  if (dom.endingBonus) dom.endingBonus.textContent = copy.bonus;
 }
 
 function startEnding() {
   if (G.flags.ending) return;
   G.flags.ending = true;
+  G.flags.ch2Done = true;
   G.completedAt = Date.now();
   G.target = null;
   setPrompt(false);
@@ -875,10 +920,19 @@ function updateTarget() {
     }
   }
   for (const n of G.map.npcs) {
+    if (n.hidden) continue;
     const d = distance(p.x, p.y, n.x, n.y);
     if (d < 36 && d < bestD) {
       bestD = d;
       best = { kind: 'npc', ref: n, label: 'Bicara · ' + n.name, tipX: n.x, tipY: n.y - 30 };
+    }
+  }
+  for (const m of G.map.memories || []) {
+    if (G.flags[m.flag]) continue;
+    const d = distance(p.x, p.y, m.x, m.y);
+    if (d < 30 && d < bestD) {
+      bestD = d;
+      best = { kind: 'memory', ref: m, label: 'Sentuh kenangan', tipX: m.x, tipY: m.y - 22 };
     }
   }
   for (const item of G.map.items) {
@@ -907,6 +961,7 @@ function useTarget(t) {
   if (t.kind === 'npc') talkNpc(t.ref);
   else if (t.kind === 'item') pickupItem(t.ref);
   else if (t.kind === 'firefly') catchFirefly(t.ref);
+  else if (t.kind === 'memory') touchMemory(t.ref);
   else if (t.kind === 'interact') interactWith(t.id);
 }
 
@@ -931,6 +986,31 @@ function catchFirefly(f) {
   queueSave('firefly');
 }
 
+/* ---------------- memory shards (chapter 2) ---------------- */
+function touchMemory(m) {
+  if (!m || G.flags[m.flag]) return;
+  G.flags[m.flag] = true;
+  G.captureFx = { x: m.x, y: m.y, mapId: G.mapId, t: 0 };
+  setPrompt(false);
+  G.target = null;
+  AudioEngine.sparkle();
+  updateHud();
+  openDialog('Kenangan', Story.memories[m.id] || [], {
+    onEnd: () => {
+      if (allMemories()) {
+        const echo = G.maps.hill && G.maps.hill.npcs.find((n) => n.id === 'laras');
+        if (echo) echo.hidden = false;
+        toast('Jalan ke menara terbuka — cahaya itu menunggumu');
+        AudioEngine.success();
+      } else {
+        toast('Pecahan kenangan ' + memoryCount() + '/3 menyatu');
+      }
+      updateHud();
+      queueSave('memory');
+    }
+  });
+}
+
 /* ---------------- items ---------------- */
 function pickupItem(item) {
   if (!item || item.taken || G.dialog.open) return;
@@ -944,27 +1024,17 @@ function pickupItem(item) {
     addItem('letter');
     AudioEngine.pickup();
     toast('Surat Tugas masuk tas');
-    openDialog('Surat Tugas', [
-      '「Untuk asisten kurir baru: bantu tiga warga sebelum matahari terbenam.」',
-      'Pak Budi penjaga toko roti, Bu Sari penjaga jalur hutan, dan Raka penjaga gerbang utara menyimpan satu bagian cerita masing-masing.',
-      'Kunang-kunang penuntun tersebar di desa. Kumpulkan enam — mereka akan menemani lentera di menara tua.'
-    ]);
+    openDialog('Surat Tugas', Story.letter);
   } else if (item.id === 'flour') {
     addItem('flour');
     AudioEngine.pickup();
     toast('Tepung Gandum masuk tas');
-    openDialog('Tas', [
-      'Tepung Gandum. Karungnya masih tersegel rapi, berbau gandum hangat.',
-      'Pak Budi menyebut adonan roti bintangnya butuh tepung ini sebelum senja.'
-    ]);
+    openDialog('Tas', Story.pickup.flour);
   } else if (item.id === 'lantern') {
     addItem('lantern');
     AudioEngine.pickup();
     toast('Lentera Tua masuk tas');
-    openDialog('Tas', [
-      'Lentera Tua. Kacanya retak halus, tetapi nyalanya masih hangat seperti ingatan.',
-      'Kunang-kunang berkerumun di sekitarnya, seolah mengenali lentera ini.'
-    ]);
+    openDialog('Tas', Story.pickup.lantern);
   }
   updateHud();
   queueSave('item');
@@ -976,42 +1046,14 @@ function talkNpc(npc) {
   if (npc.id === 'budi') talkBudi(npc);
   else if (npc.id === 'sari') talkSari(npc);
   else if (npc.id === 'raka') talkRaka(npc);
-}
-
-function fireflyWhisper() {
-  const total = fireflyTotal();
-  if (G.fireflies.length >= total) {
-    return 'Kunang-kunang di tasmu bernyanyi pelan. Mereka sudah tidak sabar melihat menara.';
-  }
-  if (G.fireflies.length > 0) {
-    return 'Kunang-kunang di tasmu berkedip. Katanya masih ada cahaya yang menunggu di jalan.';
-  }
-  return 'Kunang-kunang penuntun suka tempat hangat. Coba cari di sekitar sumur, jembatan, dan hutan.';
+  else if (npc.id === 'laras') talkLaras(npc);
 }
 
 function talkBudi(npc) {
-  if (!G.flags.letterTaken) {
-    openDialog('Pak Budi', [
-      'Eh, anak baru! Selamat datang. Toko belum buka, tapi aku sudah menunggu tepung sejak pagi.',
-      'Baca dulu Surat Tugas di meja rumahmu. Setelah itu, kita bicara soal roti bintang.'
-    ]);
-    return;
-  }
-  if (G.flags.budiDone) {
-    openDialog('Pak Budi', [
-      'Roti bintang sudah di atas rak. Wanginya memenuhi alun-alun.',
-      fireflyWhisper(),
-      'Nenekku dulu bilang: kalau kunang-kunang berkumpul di menara, bintang pertama akan pulang.'
-    ]);
-    return;
-  }
-  if (hasItem('flour')) {
-    openDialog('Pak Budi', [
-      'Tepungku! Kamu menemukannya. Terima kasih, kurir muda.',
-      'Tunggu sebentar... Ini Roti Hangat untuk Bu Sari. Dia berjaga di jalur timur, menahan lapar sejak siang.',
-      'Sampaikan salamku. Dan kalau melihat kunang-kunang, jangan diusir — mereka penuntun yang baik.'
-    ], {
-      onEnd: () => {
+  openDialog('Pak Budi', Story.budi(storyState()), {
+    onEnd: () => {
+      if (!G.flags.letterTaken || G.flags.budiDone) return;
+      if (hasItem('flour')) {
         removeItem('flour');
         addItem('bread');
         G.flags.budiStarted = true;
@@ -1020,122 +1062,69 @@ function talkBudi(npc) {
         toast('Misi selesai — Roti Hangat didapat');
         updateHud();
         queueSave('quest-budi');
+      } else if (!G.flags.budiStarted) {
+        G.flags.budiStarted = true;
+        AudioEngine.success();
+        toast('Misi baru — Cari Tepung Gandum');
+        updateHud();
+        queueSave('quest-budi-start');
       }
-    });
-    return;
-  }
-  if (G.flags.budiStarted) {
-    openDialog('Pak Budi', [
-      'Tepungnya ada di dekat sumur alun-alun. Karung kecil, terikat tali merah.',
-      'Adonan sudah mengembang. Kalau telat, rotinya jadi batu, haha.'
-    ]);
-    return;
-  }
-  openDialog('Pak Budi', [
-    'Selamat datang, asisten kurir baru! Aku Pak Budi. Adonan roti bintangku berhenti karena tepung habis.',
-    'Semalam karung tepungku kutaruh di dekat sumur alun-alun. Entah kenapa pagi ini hilang.',
-    'Tolong ambilkan. Nanti kuberi Roti Hangat untuk Bu Sari yang berjaga di jalur timur.'
-  ], {
-    onEnd: () => {
-      G.flags.budiStarted = true;
-      AudioEngine.success();
-      toast('Misi baru — Cari Tepung Gandum');
-      updateHud();
-      queueSave('quest-budi-start');
     }
   });
 }
 
 function talkSari(npc) {
-  if (G.flags.sariDone) {
-    openDialog('Bu Sari', [
-      'Jalur hutan terbuka. Lentera tua Raka ada di sudut timur laut, dekat tempat kunang-kunang berkumpul.',
-      fireflyWhisper(),
-      'Hutan ini ingat setiap orang yang berjalan pelan. Terima kasih sudah tidak terburu-buru.'
-    ]);
-    return;
-  }
-  if (hasItem('bread')) {
-    openDialog('Bu Sari', [
-      'Aroma roti hangat! Kamu benar-benar membawanya.',
-      'Ah... hangat. Aku sudah setengah hari menahan lapar di bawah pohon.',
-      'Jalur hutan kubuka. Raka bilang lentera tuanya hilang di sana. Bawa pulang, ya — dan kunang-kunang di sekitar lentera akan menuntunmu.'
-    ], {
-      onEnd: () => {
-        removeItem('bread');
-        G.flags.sariDone = true;
-        npc.tx = 25;
-        npc.ty = 14;
-        npc.x = tcx(25);
-        npc.y = tcy(14);
-        npc.dir = 'down';
-        AudioEngine.success();
-        toast('Jalur Hutan Pinggir Desa terbuka!');
-        updateHud();
-        queueSave('quest-sari');
-      }
-    });
-    return;
-  }
-  if (G.flags.budiDone) {
-    openDialog('Bu Sari', [
-      'Perutku masih bernyanyi. Kalau kamu bertemu Pak Budi, titip pesan: aku menunggu roti hangatnya.',
-      fireflyWhisper()
-    ]);
-  } else {
-    openDialog('Bu Sari', [
-      'Halo, kurir baru. Maaf, aku sedang lapar dan jalur hutan kujaga ketat.',
-      'Pak Budi punya roti hangat paling enak di desa. Kalau kamu bisa membawanya, jalur ini akan terbuka.',
-      'Kunang-kunang di sekitarmu terdengar tenang. Itu pertanda baik.'
-    ]);
-  }
+  openDialog('Bu Sari', Story.sari(storyState()), {
+    onEnd: () => {
+      if (G.flags.sariDone || !hasItem('bread')) return;
+      removeItem('bread');
+      G.flags.sariDone = true;
+      npc.tx = 25;
+      npc.ty = 14;
+      npc.x = tcx(25);
+      npc.y = tcy(14);
+      npc.dir = 'down';
+      AudioEngine.success();
+      toast('Jalur Hutan Pinggir Desa terbuka!');
+      updateHud();
+      queueSave('quest-sari');
+    }
+  });
 }
 
 function talkRaka(npc) {
-  if (G.flags.rakaDone) {
-    const all = G.fireflies.length >= fireflyTotal();
-    openDialog('Raka', [
-      'Gerbang terbuka. Menara pengawas menunggu di atas bukit.',
-      all
-        ? 'Bawa kunang-kunangmu ke puncak. Nenekku bilang, bintang pertama bukan bintang — ia cahaya yang pulang.'
-        : 'Kalau kau punya waktu, kumpulkan kunang-kunang. Menara tua itu kesepian tanpa mereka.',
-      'Pergilah. Matahari tidak menunggu siapa pun.'
+  openDialog('Raka', Story.raka(storyState()), {
+    onEnd: () => {
+      if (G.flags.rakaDone || !hasItem('lantern')) return;
+      removeItem('lantern');
+      G.flags.rakaDone = true;
+      G.flags.gateOpen = true;
+      AudioEngine.success();
+      toast('Gerbang Utara terbuka — Bukit Menara menunggu');
+      updateHud();
+      queueSave('quest-raka');
+    }
+  });
+}
+
+function talkLaras(npc) {
+  if (!allMemories()) {
+    openDialog('Ibu', [
+      'Suaranya masih terlalu jauh. Kumpulkan dulu tiga pecahan kenangan di bukit.'
     ]);
     return;
   }
-  if (hasItem('lantern')) {
-    const all = G.fireflies.length >= fireflyTotal();
-    const lines = [
-      'Lentera tuaku! Kamu menemukannya. Kacanya retak, tapi nyalanya masih hidup.',
-      'Dengar... kunang-kunang di sekitarmu ikut berkedip. Mereka mengingat menara ini.'
-    ];
-    if (all) lines.push('Kunang-kunang di tasmu sudah cukup untuk menyalakan langit.');
-    lines.push('Kubuka Gerbang Utara. Naiklah, dan bawa cahaya itu pulang.');
-    openDialog('Raka', lines, {
-      onEnd: () => {
-        removeItem('lantern');
-        G.flags.rakaDone = true;
-        G.flags.gateOpen = true;
-        AudioEngine.success();
-        toast('Gerbang Utara terbuka!');
-        updateHud();
-        queueSave('quest-raka');
-      }
-    });
-    return;
-  }
-  if (G.flags.sariDone) {
-    openDialog('Raka', [
-      'Lentera tuaku hilang di hutan pinggir desa. Bu Sari sudah membuka jalurnya.',
-      'Cari di sudut timur laut. Kalau kunang-kunang mengerumuni sesuatu, biasanya itu tempat yang hangat.'
-    ]);
-  } else {
-    openDialog('Raka', [
-      'Aku Raka, penjaga gerbang utara. Lentera tuaku hilang di hutan, dan tanpa lentera itu menara tidak bisa kunyalakan.',
-      'Bu Sari menutup jalur hutan karena sedang berjaga. Bicaralah padanya dulu.',
-      'Kunang-kunang penuntun masih berkeliaran. Mereka tahu jalan pulang ke menara.'
-    ]);
-  }
+  openDialog('Narasi', Story.towerIntro, {
+    onEnd: () => {
+      openDialog('Ibu', Story.towerWords, {
+        onEnd: () => {
+          openDialog('Narasi', Story.towerFarewell, {
+            onEnd: () => startEnding()
+          });
+        }
+      });
+    }
+  });
 }
 
 function interactWith(id) {
@@ -1143,46 +1132,19 @@ function interactWith(id) {
   if (id === 'bed') {
     const saved = flushSave('bed');
     AudioEngine.saveChime();
-    openDialog('Kasur', [
-      'Kamu merapikan selimut dan mengecek tas sejenak. Napas menjadi tenang.',
-      saved
-        ? 'Perjalanan tersimpan. Saatnya kembali mengejar senja.'
-        : 'Perjalanan akan tersimpan otomatis saat kamu menyelesaikan misi.'
-    ]);
+    openDialog('Kasur', Story.bed(saved));
+  } else if (id === 'journal') {
+    openDialog('Buku Catatan', Story.journal);
   } else if (id === 'well') {
-    if (G.flags.budiStarted && !hasItem('flour') && !G.flags.budiDone) {
-      openDialog('Sumur Desa', [
-        'Sumur tua dengan air sebening kaca. Di balik batunya, ada karung kecil terikat tali merah.',
-        'Tepung Gandum! Pak Budi pasti senang. Di dasar sumur, koin-koin kecil berkilau seperti bintang.'
-      ]);
-    } else if (G.fireflies.length < fireflyTotal()) {
-      openDialog('Sumur Desa', [
-        'Sumur tua dengan air sebening kaca. Koin-koin kecil berkilau di dasarnya.',
-        'Seekor kunang-kunang hinggap di tepi batu, lalu terbang ke arah alun-alun.'
-      ]);
-    } else {
-      openDialog('Sumur Desa', [
-        'Sumur tua dengan air sebening kaca.',
-        'Koin-koin kecil berkilau di dasarnya. Entah siapa yang melempar, dan permintaan apa yang mereka titipkan.'
-      ]);
-    }
+    openDialog('Sumur Desa', Story.well(storyState()));
   } else if (id === 'signBakery') {
-    openDialog('Papan Toko', [
-      '「TOKO ROTI PAK BUDI」',
-      'Roti hangat · roti bintang · pesanan desa',
-      'Tulisan kecil di bawahnya: "Selama adonan masih hangat, harapan belum dingin."'
-    ]);
+    openDialog('Papan Toko', Story.signBakery);
   } else if (id === 'signBridge') {
-    openDialog('Papan Jembatan', [
-      '「← ALUN-ALUN · HUTAN →」',
-      'Di bawahnya: "Hati-hati, jembatan licin setelah hujan. Jangan lupa menoleh ke langit."'
-    ]);
+    openDialog('Papan Jembatan', Story.signBridge);
   } else if (id === 'signForest') {
-    openDialog('Papan Hutan', [
-      '「HUTAN PINGGIR DESA」',
-      'Jangan memetik bunga yang bersinar di malam hari. Biarkan kunang-kunang memilih rumahnya sendiri.',
-      'Di sudut papan, seseorang menggambar menara kecil dengan bintang di puncaknya.'
-    ]);
+    openDialog('Papan Hutan', Story.signForest);
+  } else if (id === 'signHill') {
+    openDialog('Papan Bukit', Story.signHill);
   }
 }
 

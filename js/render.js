@@ -93,6 +93,7 @@ function renderWorld(t) {
   drawProps(cam, t, false);
   drawItems(cam, t);
   drawFireflies(cam, t);
+  drawMemories(cam, t);
   drawEntities(cam, t);
   drawQuestMarks(cam, t);
 
@@ -102,6 +103,9 @@ function renderWorld(t) {
     ctx.fillRect(0, 0, VW, VH);
   } else if (map.ambient === 'home') {
     ctx.fillStyle = 'rgba(255,182,110,0.05)';
+    ctx.fillRect(0, 0, VW, VH);
+  } else if (map.ambient === 'hill') {
+    ctx.fillStyle = 'rgba(86,72,132,0.14)';
     ctx.fillRect(0, 0, VW, VH);
   } else {
     ctx.fillStyle = 'rgba(255,198,120,0.025)';
@@ -152,6 +156,25 @@ function drawFireflies(cam, t) {
     ctx.restore();
     const frame = Math.floor(t * 2.4 + f.phase) % 2;
     ctx.drawImage(Gfx.firefly(frame), sx - 8, sy - 8);
+  }
+}
+
+function drawMemories(cam, t) {
+  const list = G.map.memories || [];
+  for (let i = 0; i < list.length; i++) {
+    const m = list[i];
+    if (G.flags[m.flag]) continue;
+    const bob = Math.sin(t * 1.9 + i * 1.4) * 2;
+    const pulse = 0.7 + 0.3 * Math.sin(t * 2.7 + i * 1.1);
+    const sx = Math.round(m.x - cam.x);
+    const sy = Math.round(m.y + bob - cam.y);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = pulse * 0.8;
+    ctx.drawImage(Gfx.glow('150,236,214', 20), sx - 20, sy - 20);
+    ctx.restore();
+    const frame = Math.floor(t * 2.2 + i) % 2;
+    ctx.drawImage(Gfx.memory(frame), sx - 8, sy - 8);
   }
 }
 
@@ -250,10 +273,20 @@ function drawEntities(cam, t) {
     const x = e.kind === 'npc' ? e.ref.x : G.player.x;
     const y = e.kind === 'npc' ? e.ref.y : G.player.y;
 
-    ctx.fillStyle = 'rgba(22,17,26,0.26)';
-    ctx.beginPath();
-    ctx.ellipse(x - cam.x, y + 1 - cam.y, 7.5, 3, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // The mother's echo glows softly instead of casting a normal shadow.
+    if (e.kind === 'npc' && e.ref.id === 'laras') {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.5 + 0.14 * Math.sin(t * 2.3);
+      ctx.drawImage(Gfx.glow('188,226,255', 30),
+        Math.round(x - 30 - cam.x), Math.round(y - 41 - cam.y));
+      ctx.restore();
+    } else {
+      ctx.fillStyle = 'rgba(22,17,26,0.26)';
+      ctx.beginPath();
+      ctx.ellipse(x - cam.x, y + 1 - cam.y, 7.5, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     let img;
     let bob = 0;
@@ -277,6 +310,7 @@ function drawQuestMarks(cam, t) {
     if (n.id === 'budi') active = f.letterTaken && !f.budiDone;
     else if (n.id === 'sari') active = f.budiDone && !f.sariDone;
     else if (n.id === 'raka') active = f.sariDone && !f.rakaDone;
+    else if (n.id === 'laras') active = allMemories() && !f.ending;
     if (!active) continue;
 
     const x = Math.round(n.x - cam.x);
@@ -320,6 +354,9 @@ function drawAmbient(cam, t) {
   if (mapId === 'forest') {
     count = 22;
     color = '214,244,168';
+  } else if (mapId === 'hill') {
+    count = 24;
+    color = '190,226,255';
   }
   for (let i = 0; i < count; i++) {
     const baseX = hashN(i + 1, 31) * 360;
@@ -599,6 +636,25 @@ function renderEnding(t) {
 
   // the watchtower on the right hill
   drawTowerSil(276, 147, 8, 30, t);
+
+  // the beacon finally burning at the top of the tower
+  const beacon = clamp((G.endingT - 1.2) / 5, 0, 1);
+  if (beacon > 0) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const bx = 276, by = 117;
+    const bgl = ctx.createRadialGradient(bx, by, 1, bx, by, 34);
+    bgl.addColorStop(0, 'rgba(255,236,170,' + (0.55 * beacon).toFixed(3) + ')');
+    bgl.addColorStop(0.4, 'rgba(255,206,120,' + (0.18 * beacon).toFixed(3) + ')');
+    bgl.addColorStop(1, 'rgba(255,190,100,0)');
+    ctx.fillStyle = bgl;
+    ctx.fillRect(bx - 36, by - 36, 72, 72);
+    ctx.fillStyle = 'rgba(255,240,190,' + (0.5 * beacon).toFixed(3) + ')';
+    ctx.fillRect(bx - 1, by - 3, 3, 3);
+    ctx.fillStyle = 'rgba(255,226,150,' + (0.16 * beacon).toFixed(3) + ')';
+    ctx.fillRect(bx - 2, by - 26, 5, 24);
+    ctx.restore();
+  }
 
   // two tiny silhouettes on the hill
   drawPersonSil(142, 150, '#120f1d', 1.0);

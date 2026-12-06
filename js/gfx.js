@@ -356,6 +356,24 @@ const Gfx = (() => {
         break;
       }
 
+      case 'c': {
+        p.px(0, 0, '#59635d', 16, 16);
+        p.px(0, 0, '#6b766e', 16, 2);
+        p.px(0, 13, '#49524d', 16, 3);
+        p.px(1, 3, '#6b766e', 6, 3);
+        p.px(8, 3, '#4f5953', 7, 4);
+        p.px(2, 7, '#7a857b', 5, 3);
+        p.px(9, 8, '#5d665f', 5, 4);
+        p.px(4, 11, '#4a534d', 4, 2);
+        p.px(12, 12, '#717b72', 3, 2);
+        p.px(1, 12, '#4f7a4d', 3, 2);
+        p.px(7, 2, '#4f7a4d', 2, 1);
+        p.px(13, 6, '#4f7a4d', 2, 1);
+        p.px(3, 9, '#3f4a44', 1, 2);
+        p.px(11, 4, '#3f4a44', 1, 2);
+        break;
+      }
+
       case 'm': {
         grassBase(p, v);
         p.px(4, 10, '#e9ddc2', 1, 3);
@@ -571,6 +589,75 @@ const Gfx = (() => {
       return p.cv;
     }
 
+    if (type === 'tower') {
+      const p = sheet(48, 64);
+      p.px(8, 61, 'rgba(15,18,24,0.3)', 34, 3);
+      // stone base
+      p.px(2, 44, '#5b534a', 44, 18);
+      p.px(4, 44, '#7a7164', 40, 16);
+      p.px(4, 44, '#918777', 40, 1);
+      p.px(4, 59, '#4b443c', 40, 1);
+      for (let y = 47; y < 59; y += 4) p.px(4, y, '#5b534a', 40, 1);
+      // door + warm light
+      p.px(19, 48, '#2a2024', 11, 16);
+      p.px(21, 50, '#5b3b27', 7, 14);
+      p.px(23, 52, '#ffd98a', 2, 7);
+      p.px(21, 50, '#7a5134', 7, 1);
+      p.px(24, 55, '#c9a15f', 1, 1);
+      // tower body
+      p.px(8, 18, '#6b6257', 32, 27);
+      p.px(10, 18, '#8a8072', 28, 26);
+      p.px(10, 18, '#a59a88', 28, 1);
+      p.px(10, 43, '#5b534a', 28, 1);
+      p.px(8, 24, '#4f4438', 32, 2);
+      p.px(8, 34, '#4f4438', 32, 2);
+      p.px(12, 18, '#4f4438', 2, 26);
+      p.px(34, 18, '#4f4438', 2, 26);
+      // windows
+      p.px(20, 26, '#3a2e35', 8, 8);
+      p.px(21, 27, '#ffd98a', 6, 6);
+      p.px(22, 28, '#fff0b8', 3, 4);
+      p.px(20, 36, '#3a2e35', 8, 6);
+      p.px(21, 37, '#ffd98a', 6, 4);
+      // balcony
+      p.px(2, 16, '#4f4438', 44, 4);
+      p.px(4, 16, '#7a5a3a', 40, 2);
+      p.px(4, 14, '#4f4438', 2, 2);
+      p.px(42, 14, '#4f4438', 2, 2);
+      // roof
+      p.px(6, 6, '#5a2f26', 36, 4);
+      p.px(10, 3, '#7a3f32', 28, 4);
+      p.px(14, 1, '#a2533e', 20, 3);
+      p.px(18, 0, '#c96a4f', 12, 2);
+      p.px(10, 3, '#b56046', 6, 1);
+      p.px(30, 3, '#b56046', 5, 1);
+      // little weather vane
+      p.px(23, 0, '#6b4a30', 2, 4);
+      p.px(25, 0, '#ffd98a', 3, 1);
+      p.px(26, 1, '#c9a15f', 1, 1);
+      return p.cv;
+    }
+
+    if (type === 'ruin') {
+      const p = sheet(32, 24);
+      p.px(2, 20, 'rgba(20,25,22,0.28)', 28, 3);
+      p.px(2, 10, '#5b534a', 28, 11);
+      p.px(3, 11, '#7a7164', 26, 9);
+      p.px(3, 11, '#918777', 26, 1);
+      p.px(5, 7, '#5b534a', 8, 4);
+      p.px(6, 8, '#7a7164', 6, 3);
+      p.px(17, 9, '#5b534a', 6, 2);
+      p.px(18, 10, '#7a7164', 4, 1);
+      p.px(21, 6, '#5b534a', 4, 5);
+      p.px(22, 7, '#7a7164', 2, 3);
+      p.px(9, 14, '#4b443c', 5, 4);
+      p.px(18, 15, '#4b443c', 4, 3);
+      p.px(4, 18, '#4f7a4d', 4, 2);
+      p.px(14, 19, '#4f7a4d', 3, 1);
+      p.px(25, 18, '#4f7a4d', 3, 2);
+      return p.cv;
+    }
+
     return sheet(16, 16).cv;
   }
 
@@ -628,6 +715,15 @@ const Gfx = (() => {
       jacket: '#4a6b9a', jacketD: '#3a547a',
       cap: '#3c5a8a', capD: '#2d446a',
       pants: '#3a4a63', shoe: '#2c2f3a'
+    },
+    laras: {
+      kind: 'laras',
+      skin: '#f3d9c6', skinD: '#d9b8a3',
+      hair: '#3d2f46', hairL: '#6a5878',
+      eye: '#2c2220',
+      shirt: '#e2e8f4', shirtD: '#bcc7dc',
+      accent: '#a8cdef', accentD: '#7fa5c9',
+      pants: '#93a7c2', shoe: '#5d6f87'
     }
   };
 
@@ -965,6 +1061,31 @@ const Gfx = (() => {
     return p.cv;
   }
 
+  const memoryCache = [];
+  function memory(frame = 0) {
+    if (memoryCache[frame]) return memoryCache[frame];
+    const p = sheet(16, 16);
+    const halo = p.c.createRadialGradient(8, 8, 1, 8, 8, 8);
+    halo.addColorStop(0, 'rgba(198,255,235,0.6)');
+    halo.addColorStop(0.45, 'rgba(126,220,200,0.18)');
+    halo.addColorStop(1, 'rgba(100,200,180,0)');
+    p.c.fillStyle = halo;
+    p.c.fillRect(0, 0, 16, 16);
+    const ox = frame ? 1 : 0;
+    // diamond shard with a tiny star glint
+    p.px(7 + ox, 3, '#e6fff7', 2, 2);
+    p.px(6 + ox, 5, '#bff4e2', 4, 3);
+    p.px(5 + ox, 8, '#8fd8c6', 6, 3);
+    p.px(6 + ox, 11, '#6fb8a8', 4, 2);
+    p.px(7 + ox, 13, '#5a9c90', 2, 1);
+    p.px(8 + ox, 7, '#ffffff', 1, 2);
+    p.px(6 + ox, 8, 'rgba(255,250,210,0.85)');
+    p.px(11 - ox, 6, 'rgba(255,246,190,0.5)');
+    p.cv.frame = frame;
+    memoryCache[frame] = p.cv;
+    return p.cv;
+  }
+
   /* ---------------- prerendered overlays ---------------- */
   let vignette = null;
   function getVignette() {
@@ -997,6 +1118,7 @@ const Gfx = (() => {
     item,
     glow,
     firefly,
+    memory,
     getVignette,
     clearCaches,
     hash

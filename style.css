@@ -141,6 +141,14 @@ body.hud-off #controls-hint { opacity: 0; }
   white-space: nowrap;
 }
 .panel-title { color: var(--gold); }
+.chapter-tag {
+  color: #d9c4f2;
+  font-size: .82em;
+  letter-spacing: .02em;
+  padding: .12em .38em;
+  background: #2b2039;
+  border: 1px solid #5f4a75;
+}
 .spark { color: #ffd98a; text-shadow: 0 0 6px rgba(255, 208, 120, .8); }
 .firefly-count {
   margin-left: auto;
@@ -237,6 +245,39 @@ body.hud-off #controls-hint { opacity: 0; }
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 #toast .spark { margin-right: .35em; }
+
+/* ---------------- Chapter banner ---------------- */
+#chapter-banner {
+  position: absolute;
+  top: 31%;
+  left: 50%;
+  transform: translate(-50%, -8px);
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 36;
+  transition: opacity .45s ease, transform .45s ease;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, .65);
+}
+#chapter-banner.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+#chapter-banner .chapter-kicker {
+  margin: 0 0 .6em;
+  font-family: 'Press Start 2P', monospace;
+  font-size: var(--sn);
+  letter-spacing: .3em;
+  color: #cbb7e6;
+}
+#chapter-banner h3 {
+  margin: 0;
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(10px, calc(var(--s) * 8px), 18px);
+  line-height: 1.5;
+  color: #ffe4a6;
+  letter-spacing: .06em;
+}
 
 /* ---------------- Prompt ---------------- */
 #prompt {
@@ -726,6 +767,9 @@ body.debug *::after {
   .title-actions .pixel-btn { font-size: 8px; padding: .7em 1em .78em; }
   .save-note { font-size: 7px; margin-top: .55em; }
   .firefly-count { font-size: 5.5px; }
+  .chapter-tag { font-size: 5px; padding: 0 2px; }
+  #chapter-banner h3 { font-size: 9px; letter-spacing: .03em; }
+  #chapter-banner .chapter-kicker { font-size: 6px; margin-bottom: .4em; }
   .pause-actions .pixel-btn { font-size: 8px; padding: .55em .8em .6em; }
   .pause-save-note { font-size: 7px; margin: .45em 0 .1em; }
   .ending-bonus { font-size: 7px; margin: -.2em auto .55em; }

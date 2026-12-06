@@ -10,7 +10,7 @@
 const World = (() => {
   const TILE = 16;
 
-  const SOLID = new Set(['t', 'f', 'u', 'h', 'r', '#', 'w', 'n', 'N', 'D', 'P']);
+  const SOLID = new Set(['t', 'f', 'u', 'h', 'r', '#', 'w', 'n', 'N', 'D', 'P', 'c']);
 
   function tcx(tx) { return tx * TILE + TILE / 2; }
   function tcy(ty) { return ty * TILE + TILE / 2; }
@@ -93,7 +93,8 @@ const World = (() => {
         { id: 'home-kunang', x: tcx(6), y: tcy(6) }
       ],
       interactables: [
-        { id: 'bed', x: 48, y: 50, label: 'Periksa kasur' }
+        { id: 'bed', x: 48, y: 50, label: 'Periksa kasur' },
+        { id: 'journal', x: tcx(10), y: tcy(3), label: 'Baca buku catatan' }
       ],
       exits: [
         { tx: 5, ty: 9, tw: 1, th: 1, to: 'village', spawn: { x: tcx(5), y: tcy(21) } }
@@ -222,7 +223,7 @@ const World = (() => {
       exits: [
         { tx: 5, ty: 20, tw: 1, th: 1, to: 'home', spawn: { x: tcx(5), y: tcy(8) } },
         { tx: 29, ty: 13, tw: 1, th: 1, to: 'forest', spawn: { x: tcx(2), y: tcy(8) }, requires: 'sariDone' },
-        { tx: 14, ty: 0, tw: 2, th: 2, to: 'ending', requires: 'gateOpen' }
+        { tx: 14, ty: 0, tw: 2, th: 2, to: 'hill', spawn: { x: tcx(14), y: tcy(24) }, requires: 'gateOpen' }
       ]
     };
   }
@@ -324,11 +325,119 @@ const World = (() => {
     };
   }
 
+  /* ---------------- Bukit Menara (Chapter 2) ---------------- */
+  function buildHill() {
+    const w = 28, h = 26;
+    const g = grid(w, h, 'g');
+
+    // border
+    rect(g, 0, 0, w, 1, 't');
+    rect(g, 0, h - 1, w, 1, 't');
+    rect(g, 0, 0, 1, h, 't');
+    rect(g, w - 1, 0, 1, h, 't');
+
+    // entrance from the village gate
+    put(g, 13, h - 1, 'd');
+    put(g, 14, h - 1, 'd');
+
+    // winding hill path
+    rect(g, 13, 20, 2, 6, 'd');
+    rect(g, 7, 18, 8, 2, 'd');
+    rect(g, 7, 14, 2, 5, 'd');
+    rect(g, 7, 13, 14, 2, 'd');
+    rect(g, 19, 8, 2, 6, 'd');
+    rect(g, 12, 7, 9, 2, 'd');
+    rect(g, 11, 5, 2, 3, 'd');
+
+    // tower courtyard
+    rect(g, 10, 3, 10, 4, 's');
+
+    // scenery (hand placed so the path and memories stay reachable)
+    const trees = [
+      [2, 2], [4, 2], [7, 2], [13, 2], [22, 2], [25, 2], [26, 3],
+      [2, 5], [3, 6], [6, 4], [7, 3], [2, 9], [3, 10], [5, 9],
+      [2, 12], [4, 12], [3, 15], [2, 16], [5, 20], [4, 21], [2, 23],
+      [6, 24], [9, 24], [19, 24], [22, 24], [24, 23], [26, 21],
+      [25, 19], [24, 17], [25, 13], [26, 10], [24, 9], [26, 6],
+      [23, 7], [22, 9], [21, 6], [20, 10], [15, 11], [17, 12],
+      [14, 16], [16, 17], [18, 17], [20, 18], [18, 20], [16, 22],
+      [11, 20], [10, 22], [8, 12], [10, 12], [11, 9], [9, 9]
+    ];
+    const bushes = [
+      [5, 3], [8, 2], [15, 2], [19, 2], [23, 3], [4, 8], [6, 8],
+      [2, 14], [5, 14], [9, 15], [12, 15], [16, 15], [20, 15],
+      [23, 14], [24, 12], [22, 18], [19, 17], [15, 19], [12, 21],
+      [6, 22], [10, 23], [21, 22], [25, 22], [26, 18], [3, 21]
+    ];
+    const flowers = [
+      [4, 5], [6, 6], [8, 7], [9, 8], [5, 11], [4, 13], [6, 15],
+      [9, 17], [11, 16], [13, 17], [15, 16], [17, 18], [21, 16],
+      [22, 12], [23, 13], [24, 14], [21, 9], [23, 9], [10, 10],
+      [12, 12], [14, 12], [16, 12], [18, 12], [8, 6], [10, 5],
+      [13, 5], [14, 4], [12, 3], [17, 21], [7, 23], [21, 24]
+    ];
+    const tall = [
+      [5, 7], [6, 10], [9, 13], [11, 13], [13, 13], [15, 13],
+      [17, 13], [18, 15], [20, 12], [22, 15], [24, 11], [5, 18],
+      [9, 21], [12, 18], [14, 20], [17, 16], [21, 20], [24, 18],
+      [7, 11], [10, 14], [6, 20]
+    ];
+    const shrooms = [[4, 16], [8, 10], [19, 11], [22, 20], [11, 22]];
+    const rocks = [
+      [3, 4], [5, 5], [2, 8], [4, 10], [2, 18], [3, 19],
+      [24, 8], [25, 9], [26, 12], [24, 16], [25, 17], [23, 23],
+      [6, 12], [8, 13], [20, 19], [21, 21], [5, 23], [12, 23]
+    ];
+
+    decorate(g, trees, 't');
+    decorate(g, bushes, 'u');
+    decorate(g, flowers, 'p');
+    decorate(g, tall, 'v');
+    decorate(g, shrooms, 'm');
+    decorate(g, rocks, 'c');
+
+    // trailside sign near the entrance
+    put(g, 12, 22, 'n');
+
+    return {
+      id: 'hill',
+      name: 'Bukit Menara',
+      ambient: 'hill',
+      w, h,
+      tiles: g,
+      spawn: { x: tcx(14), y: tcy(24) },
+      props: [
+        { type: 'tower', tx: 16, ty: 1, tw: 3, th: 4, solid: true },
+        { type: 'ruin', tx: 4, ty: 17, tw: 2, th: 1, solid: true, rise: 8 },
+        { type: 'ruin', tx: 8, ty: 4, tw: 2, th: 1, solid: true, rise: 8 },
+        { type: 'lamp', tx: 21, ty: 11, tw: 1, th: 1, solid: true, rise: 16 },
+        { type: 'lamp', tx: 23, ty: 15, tw: 1, th: 1, solid: true, rise: 16 }
+      ],
+      npcs: [
+        { id: 'laras', name: 'Cahaya Ibu', x: tcx(19), y: tcy(5), tx: 19, ty: 5, dir: 'left', phase: 2.4, hidden: true }
+      ],
+      items: [],
+      fireflies: [],
+      memories: [
+        { id: 'memory-beginning', flag: 'memory1', x: tcx(6), y: tcy(17) },
+        { id: 'memory-festival', flag: 'memory2', x: tcx(22), y: tcy(13) },
+        { id: 'memory-storm', flag: 'memory3', x: tcx(9), y: tcy(6) }
+      ],
+      interactables: [
+        { id: 'signHill', x: tcx(12), y: tcy(22), label: 'Baca papan' }
+      ],
+      exits: [
+        { tx: 13, ty: h - 1, tw: 2, th: 1, to: 'village', spawn: { x: tcx(14), y: tcy(3) } }
+      ]
+    };
+  }
+
   function createMaps() {
     return {
       home: finalizeMap(buildHome()),
       village: finalizeMap(buildVillage()),
-      forest: finalizeMap(buildForest())
+      forest: finalizeMap(buildForest()),
+      hill: finalizeMap(buildHill())
     };
   }
 

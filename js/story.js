@@ -1,0 +1,321 @@
+/* ============================================================
+   Story — all narrative text lives here, separate from game logic.
+   Functions receive a small state object:
+     { flags, has(id), fireflies, fireflyTotal }
+   so dialogue can react to progress without touching the DOM.
+   ============================================================ */
+'use strict';
+
+const Story = (() => {
+  const items = {
+    letter: { name: 'Surat Tugas' },
+    flour: { name: 'Tepung Gandum' },
+    bread: { name: 'Roti Hangat' },
+    lantern: { name: 'Lentera Tua' }
+  };
+
+  const nameStyles = {
+    'Pak Budi': { bg: 'linear-gradient(180deg,#f0cc84,#d3a252)', fg: '#2a1b10' },
+    'Bu Sari': { bg: 'linear-gradient(180deg,#c2e39c,#84b06b)', fg: '#1e2a16' },
+    'Raka': { bg: 'linear-gradient(180deg,#aec8ec,#7591ba)', fg: '#14202e' },
+    'Narasi': { bg: 'linear-gradient(180deg,#dbc9f2,#a98fd0)', fg: '#211428' },
+    'Ibu': { bg: 'linear-gradient(180deg,#ffe7a0,#d8a94e)', fg: '#2a1d08' },
+    'Kenangan': { bg: 'linear-gradient(180deg,#bfeee0,#7fc9b8)', fg: '#10251f' },
+    'Surat Tugas': { bg: 'linear-gradient(180deg,#f4e6c8,#d8c39b)', fg: '#2a2118' },
+    'Buku Catatan': { bg: 'linear-gradient(180deg,#d9c6e8,#ad94c4)', fg: '#241a2e' },
+    'Tas': { bg: 'linear-gradient(180deg,#e8dcc4,#c8b58f)', fg: '#2a2118' },
+    'Sumur Desa': { bg: 'linear-gradient(180deg,#b9c6d0,#8e9ca8)', fg: '#151c22' },
+    'Papan Toko': { bg: 'linear-gradient(180deg,#d3b184,#a98554)', fg: '#241a10' },
+    'Papan Jembatan': { bg: 'linear-gradient(180deg,#d3b184,#a98554)', fg: '#241a10' },
+    'Papan Hutan': { bg: 'linear-gradient(180deg,#c9d8a6,#93ad74)', fg: '#1c2416' },
+    'Papan Bukit': { bg: 'linear-gradient(180deg,#c9d8e8,#8fa6b8)', fg: '#171f28' },
+    'Kasur': { bg: 'linear-gradient(180deg,#d9c6e8,#ad94c4)', fg: '#241a2e' },
+    'Kunang-kunang': { bg: 'linear-gradient(180deg,#ffe7a0,#d8a94e)', fg: '#2a1d08' }
+  };
+
+  /* ---------------- Chapter 1 ---------------- */
+  const prologue = [
+    'Tujuh tahun lalu, pada malam Festival Bintang, ibumu menaiki menara tua di ujung desa. Ia berjanji kembali sebelum fajar.',
+    'Yang kembali hanya lentera retak, ditemukan di tepi hutan. Sejak malam itu, bintang di menara tidak pernah menyala lagi.',
+    'Kau pergi dari desa, menjadi kurir, dan belajar tidak menatap langit terlalu lama. Rumah ini terlalu sunyi untuk ditinggali.',
+    'Pagi ini sebuah surat sampai. Bukan dari kepala desa — dari tiga orang yang dulu menyebutmu "anak Laras".',
+    'Di dalamnya hanya satu kalimat: "Menara kembali gelap. Kami menunggumu pulang."',
+    'Kau membuka pintu rumah tua itu. Di meja ada debu, buku catatan ibu, dan tugas yang belum pernah selesai.'
+  ];
+
+  const letter = [
+    '「Untuk anak Laras — penjaga menara berikutnya.」',
+    'Tiga warga menyimpan satu bagian jalan pulang: Pak Budi di toko roti, Bu Sari di jalur timur, Raka di gerbang utara.',
+    'Bantu mereka sebelum matahari terbenam. Kunang-kunang penuntun akan mengingat jalan yang tidak kau ingat.',
+    'Di halaman terakhir ada tulisan tangan ibu: "Kalau kau membaca ini, jangan menyalakan menara untuk memanggilku. Nyalakan untuk mereka yang masih berjalan pulang."'
+  ];
+
+  const journal = [
+    'Buku catatan Ibu Laras. Halaman-halamannya berbau kayu dan hujan.',
+    '"Menara bukan untuk melihat bintang. Menara adalah bintang yang menjaga desa tetap tahu arah pulang."',
+    '"Kalau suatu hari aku tidak kembali, jangan biarkan api itu dingin. Api kecil yang dijaga akan tumbuh menjadi fajar."',
+    'Di halaman terakhir ada gambar menara dengan enam titik cahaya di sekelilingnya — dan satu nama yang belum selesai ditulis.'
+  ];
+
+  const bed = (saved) => [
+    'Kamu merapikan selimut dan mengecek tas sejenak. Napas menjadi tenang.',
+    saved
+      ? 'Perjalanan tersimpan. Saatnya kembali mengejar senja.'
+      : 'Perjalanan akan tersimpan otomatis saat kamu menyelesaikan misi.'
+  ];
+
+  function well(s) {
+    if (s.flags.budiStarted && !s.has('flour') && !s.flags.budiDone) {
+      return [
+        'Sumur tua dengan air sebening kaca. Di balik batunya, ada karung kecil terikat tali merah.',
+        'Tepung Gandum! Pak Budi pasti senang. Di dasar sumur, koin-koin kecil berkilau seperti bintang.'
+      ];
+    }
+    if (s.fireflies < s.fireflyTotal) {
+      return [
+        'Sumur tua dengan air sebening kaca. Koin-koin kecil berkilau di dasarnya.',
+        'Seekor kunang-kunang hinggap di tepi batu, lalu terbang ke arah alun-alun.'
+      ];
+    }
+    return [
+      'Sumur tua dengan air sebening kaca.',
+      'Koin-koin kecil berkilau di dasarnya. Entah siapa yang melempar, dan permintaan apa yang mereka titipkan.'
+    ];
+  }
+
+  const signBakery = [
+    '「TOKO ROTI PAK BUDI」',
+    'Roti hangat · roti bintang · pesanan desa',
+    'Tulisan kecil di bawahnya: "Selama adonan masih hangat, harapan belum dingin."'
+  ];
+
+  const signBridge = [
+    '「← ALUN-ALUN · HUTAN →」',
+    'Di bawahnya: "Hati-hati, jembatan licin setelah hujan. Jangan lupa menoleh ke langit."'
+  ];
+
+  const signForest = [
+    '「HUTAN PINGGIR DESA」',
+    'Jangan memetik bunga yang bersinar di malam hari. Biarkan kunang-kunang memilih rumahnya sendiri.',
+    'Di sudut papan, seseorang menggambar menara kecil dengan bintang di puncaknya.'
+  ];
+
+  const signHill = [
+    '「BUKIT MENARA — JALAN PULANG」',
+    'Tulisan di bawahnya sudah lapuk: "Naiklah perlahan. Yang menunggu di atas tidak pernah buru-buru."',
+    'Kau mengenali goresan huruf itu. Ibu yang menulisnya.'
+  ];
+
+  const pickup = {
+    flour: [
+      'Tepung Gandum. Karungnya masih tersegel rapi, berbau gandum hangat.',
+      'Pak Budi menyebut adonan roti bintangnya butuh tepung ini sebelum senja.'
+    ],
+    lantern: [
+      'Lentera Tua. Kacanya retak halus, tetapi nyalanya masih hangat seperti ingatan.',
+      'Di gagangnya ada ukiran kecil: nama ibumu. Kunang-kunang berkerumun, seolah mengenali lentera ini.'
+    ]
+  };
+
+  function fireflyWhisper(s) {
+    if (s.fireflies >= s.fireflyTotal) {
+      return 'Kunang-kunang di tasmu bernyanyi pelan. Mereka sudah tidak sabar melihat menara.';
+    }
+    if (s.fireflies > 0) {
+      return 'Kunang-kunang di tasmu berkedip. Katanya masih ada cahaya yang menunggu di jalan.';
+    }
+    return 'Kunang-kunang penuntun suka tempat hangat. Coba cari di sekitar sumur, jembatan, dan hutan.';
+  }
+
+  function budi(s) {
+    if (!s.flags.letterTaken) {
+      return [
+        'Kau... anak Laras, ya? Kau pulang. Aku hampir tidak mengenalimu.',
+        'Toko belum buka. Tapi adonan roti bintangku sudah menunggu sejak pagi — sama seperti aku menunggu kabar dari menara.',
+        'Baca dulu Surat Tugas di meja rumahmu. Setelah itu, kita bicara soal tepung dan hal-hal yang belum selesai.'
+      ];
+    }
+    if (s.flags.budiDone) {
+      return [
+        'Roti bintang sudah di rak. Wanginya membuat alun-alun terasa seperti dulu.',
+        fireflyWhisper(s),
+        'Ibumu selalu membeli roti ini sebelum naik ke menara. Katanya, penjaga tidak boleh berangkat dengan perut kosong.'
+      ];
+    }
+    if (s.has('flour')) {
+      return [
+        'Tepungku! Kau menemukannya. Terima kasih, kurir muda.',
+        'Tunggu... kau masih memakai cara ibumu membawa karung: di bahu kiri, tali terlipat dua. Kau memang anak Laras.',
+        'Ini Roti Hangat untuk Bu Sari. Dia berjaga di jalur timur, menahan lapar sejak siang.',
+        'Sampaikan salamku. Dan kalau melihat kunang-kunang, jangan diusir — mereka penuntun yang baik.'
+      ];
+    }
+    if (s.flags.budiStarted) {
+      return [
+        'Tepungnya ada di dekat sumur alun-alun. Karung kecil, terikat tali merah.',
+        'Adonan sudah mengembang. Kalau telat, rotinya jadi batu, haha.'
+      ];
+    }
+    return [
+      'Selamat datang kembali, anak Laras. Aku Pak Budi. Adonan roti bintangku berhenti karena tepung habis.',
+      'Semalam karung tepungku kutaruh di dekat sumur alun-alun. Entah kenapa pagi ini hilang.',
+      'Tolong ambilkan. Nanti kuberi Roti Hangat untuk Bu Sari yang berjaga di jalur timur.'
+    ];
+  }
+
+  function sari(s) {
+    if (s.flags.sariDone) {
+      return [
+        'Jalur hutan terbuka. Lentera tua itu ada di sudut timur laut, dekat tempat kunang-kunang berkumpul.',
+        fireflyWhisper(s),
+        'Hutan ini ingat setiap orang yang berjalan pelan. Ibumu dulu juga begitu — tidak pernah terburu-buru, tidak pernah lupa menoleh.'
+      ];
+    }
+    if (s.has('bread')) {
+      return [
+        'Aroma roti hangat! Kau benar-benar membawanya.',
+        'Ah... hangat. Aku sudah setengah hari menahan lapar di bawah pohon.',
+        'Jalur hutan kubuka. Raka bilang lentera tua itu hilang di sana. Bawa pulang, ya.',
+        'Kunang-kunang di sekitar lentera akan menuntunmu. Mereka selalu tahu jalan pulang, bahkan ketika manusia lupa.'
+      ];
+    }
+    if (s.flags.budiDone) {
+      return [
+        'Perutku masih bernyanyi. Kalau kau bertemu Pak Budi, titip pesan: aku menunggu roti hangatnya.',
+        fireflyWhisper(s)
+      ];
+    }
+    return [
+      'Halo, kurir yang pulang. Maaf, aku sedang lapar dan jalur hutan kujaga ketat.',
+      'Pak Budi punya roti hangat paling enak di desa. Kalau kau bisa membawanya, jalur ini akan terbuka.',
+      'Kunang-kunang di sekitarmu terdengar tenang. Itu pertanda baik — atau mungkin mereka mengenalimu.'
+    ];
+  }
+
+  function raka(s) {
+    if (s.flags.rakaDone) {
+      return [
+        'Gerbang terbuka. Bukit Menara ada di baliknya.',
+        s.fireflies >= s.fireflyTotal
+          ? 'Bawa kunang-kunangmu ke puncak. Ibumu dulu bilang, bintang pertama bukan bintang — ia cahaya yang pulang.'
+          : 'Kumpulkan kunang-kunang bila kau punya waktu. Menara tua itu kesepian tanpa mereka.',
+        'Naiklah perlahan. Jalan itu mengingat kakimu.'
+      ];
+    }
+    if (s.has('lantern')) {
+      const lines = [
+        'Lentera itu... lentera Ibu Laras. Aku menemukannya di hutan pada malam ia tidak kembali.',
+        'Aku tidak pernah berani menyalakannya. Setiap kali kucoba, nyalanya berkedip seperti menunggumu.',
+        'Kunang-kunang di sekitarmu ikut berkedip. Mereka mengingat menara ini.'
+      ];
+      if (s.fireflies >= s.fireflyTotal) {
+        lines.push('Kunang-kunang di tasmu sudah cukup untuk menyalakan langit.');
+      }
+      lines.push('Kubuka Gerbang Utara. Naiklah, dan bawa cahaya itu pulang.');
+      return lines;
+    }
+    if (s.flags.sariDone) {
+      return [
+        'Lentera Ibu Laras hilang di hutan pinggir desa. Bu Sari sudah membuka jalurnya.',
+        'Cari di sudut timur laut. Kalau kunang-kunang mengerumuni sesuatu, biasanya itu tempat yang hangat.'
+      ];
+    }
+    return [
+      'Aku Raka, penjaga gerbang utara. Dulu aku belajar menyalakan menara dari ibumu, Laras.',
+      'Lentera tuanya hilang di hutan, dan tanpa lentera itu menara tidak bisa kunyalakan.',
+      'Bu Sari menutup jalur hutan karena sedang berjaga. Bicaralah padanya dulu.',
+      'Kunang-kunang penuntun masih berkeliaran. Mereka tahu jalan pulang ke menara.'
+    ];
+  }
+
+  /* ---------------- Chapter 2 ---------------- */
+  const chapter2Intro = [
+    'Di balik gerbang, angin berbau hujan dan bunga liar. Bukit Menara menjulang seperti punggung raksasa yang tertidur.',
+    'Kau belum pernah naik ke sini sejak malam itu. Jalan setapaknya masih ada — sempit, tetapi tidak pernah hilang.',
+    'Di sepanjang jalan, cahaya kecil berkedip. Bukan kunang-kunang biasa. Mereka menunggu untuk kau sentuh.',
+    'Kumpulkan tiga pecahan kenangan, lalu naik ke menara.'
+  ];
+
+  const memories = {
+    'memory-beginning': [
+      'Puing rumah penjaga. Dinding batu ini dulu menjadi tempatmu belajar membaca langit bersama ibu.',
+      '"Lihat itu, Bintang Utara. Kalau kau tersesat, cari yang tidak pernah berpindah," kata ibu.',
+      'Kau kecil menjawab: "Kalau aku tersesat, aku cari Ibu."',
+      'Kenangan itu hangat, lalu menghilang ke dalam dadamu.'
+    ],
+    'memory-festival': [
+      'Deretan lentera tua bergoyang tanpa angin. Ini taman yang kau tanami bersama ibu setiap Festival Bintang.',
+      '"Satu lentera untuk setiap orang yang kau harap pulang," katanya.',
+      'Malam itu kau menyalakan lentera ketujuh, untuk ayahmu yang tidak pernah kembali. Ibu tidak menertawakanmu. Ia hanya memelukmu lebih lama.'
+    ],
+    'memory-storm': [
+      'Tangga batu menuju puncak. Di salah satu anak tangga, ukiran namamu masih terbaca samar.',
+      'Kau ingat malam itu: hujan, kilat, dan ibu yang mencium keningmu sebelum naik. "Tidurlah. Pagi akan datang."',
+      'Pagi datang tanpa dirinya. Sejak itu kau membenci janji yang tidak bisa ditepati.',
+      'Pecahan kenangan terakhir menyatu. Di atas bukit, menara itu menunggu.'
+    ]
+  };
+
+  const towerIntro = [
+    'Di depan pintu menara, cahaya berkumpul menjadi sosok yang kau kenal. Ibu. Atau sesuatu yang memakai suaranya.',
+    'Ia tidak terlihat seperti hantu. Ia terlihat seperti pagi — hangat, tenang, dan terlalu cepat pergi.'
+  ];
+
+  const towerWords = [
+    'Kau tumbuh tinggi, anakku.',
+    'Aku tidak pernah pergi jauh. Malam itu badai memadamkan tubuhku, tetapi menara menyimpan cukup cahaya untuk menunggumu.',
+    'Menara hanya menyala untuk nama yang memilih menjaga.',
+    'Jangan nyalakan untuk memanggilku. Nyalakan untuk mereka yang masih berjalan pulang.'
+  ];
+
+  const towerFarewell = [
+    'Kau menatap lentera retak di tanganmu. Untuk pertama kalinya setelah tujuh tahun, langit tidak terasa seperti kehilangan.',
+    'Kau mengangguk. Ibu tersenyum, lalu memudar seperti embun yang mengingat matahari.',
+    'Di kejauhan, jendela-jendela desa mulai menyala satu per satu.'
+  ];
+
+  function ending(s) {
+    const all = s.fireflies >= s.fireflyTotal;
+    if (all) {
+      return {
+        line: 'Kau menyalakan menara. Enam kunang-kunang naik ke langit dan berhenti di atas desa —<br>' +
+          'bintang pertama yang pulang, dan kali ini tidak ada yang harus menunggu sendirian.<br>' +
+          'Kau tidak kembali menjadi kurir. Kau tinggal menjaga menara, menyalakan cahaya untuk siapa pun yang pulang.',
+        bonus: '✦ Kunang-kunang penuntun ' + s.fireflies + '/' + s.fireflyTotal +
+          ' — namamu tertulis di langit, di samping nama ibumu'
+      };
+    }
+    return {
+      line: 'Kau menyalakan menara. Cahaya merambat dari puncak bukit ke setiap jendela desa,<br>' +
+        'dan untuk pertama kalinya setelah tujuh tahun, malam tidak terasa dingin.<br>' +
+        'Kau tidak kembali menjadi kurir. Kau tinggal menjaga menara, dan setiap senja menyalakan cahaya untuk mereka yang pulang.',
+      bonus: '✦ Kunang-kunang penuntun ' + s.fireflies + '/' + s.fireflyTotal +
+        ' — cahaya yang kau bawa sudah cukup untuk memulai'
+    };
+  }
+
+  return {
+    items,
+    nameStyles,
+    prologue,
+    letter,
+    journal,
+    bed,
+    well,
+    signBakery,
+    signBridge,
+    signForest,
+    signHill,
+    pickup,
+    fireflyWhisper,
+    budi,
+    sari,
+    raka,
+    chapter2Intro,
+    memories,
+    towerIntro,
+    towerWords,
+    towerFarewell,
+    ending
+  };
+})();

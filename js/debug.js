@@ -1,6 +1,7 @@
 /* ============================================================
    Debug harness & self-tests.
-   ?debug=title|home|village|forest|dialog|ending
+   ?debug=title|home|village|forest|hill|dialog|ending|pause
+   ?debug=hill&m=0..3
    ?test=1
    ============================================================ */
 'use strict';
@@ -69,6 +70,7 @@ function setupDebugOrTests() {
   let mapId = params.get('map') || 'village';
   if (mode === 'home') mapId = 'home';
   if (mode === 'forest') mapId = 'forest';
+  if (mode === 'hill') mapId = 'hill';
   if (mode === 'dialog') mapId = 'village';
 
   if (mapId === 'village') {
@@ -89,6 +91,21 @@ function setupDebugOrTests() {
     G.flags.sariDone = true;
     addItem('letter');
     enterMap('forest', { x: tcx(19), y: tcy(4) });
+  } else if (mapId === 'hill') {
+    const m = clamp(parseInt(params.get('m'), 10) || 0, 0, 3);
+    G.flags.letterTaken = true;
+    G.flags.budiStarted = true;
+    G.flags.budiDone = true;
+    G.flags.sariDone = true;
+    G.flags.rakaDone = true;
+    G.flags.gateOpen = true;
+    G.flags.ch2Started = true;
+    G.flags.memory1 = m >= 1;
+    G.flags.memory2 = m >= 2;
+    G.flags.memory3 = m >= 3;
+    const echo = G.maps.hill.npcs.find((n) => n.id === 'laras');
+    if (echo) echo.hidden = m < 3;
+    enterMap('hill', { x: tcx(14), y: tcy(24) });
   }
 
   const px = parseFloat(params.get('x'));
@@ -108,11 +125,7 @@ function setupDebugOrTests() {
   if (mode === 'pause') togglePause(true);
 
   if (mode === 'dialog') {
-    openDialog('Pak Budi', [
-      'Selamat datang, asisten kurir baru! Aku Pak Budi. Adonan roti bintangku berhenti karena tepung habis.',
-      'Semalam karung tepungku kutaruh di dekat sumur alun-alun. Entah kenapa pagi ini hilang.',
-      'Tolong ambilkan. Nanti kuberi Roti Hangat untuk Bu Sari yang berjaga di jalur timur.'
-    ]);
+    openDialog('Pak Budi', Story.budi(storyState()));
     G.dialog.shown = G.dialog.lines[0].length;
     G.dialog.lastShown = G.dialog.lines[0].length;
     dom.dialogText.textContent = G.dialog.lines[0];
@@ -135,6 +148,9 @@ function runQuestTests() {
 
   ok('mulai di rumah', G.mapId === 'home');
   ok('surat belum diambil', !G.flags.letterTaken);
+  ok('data cerita terpisah dimuat',
+    Array.isArray(Story.prologue) && Story.prologue.length >= 5 &&
+    Array.isArray(Story.memories['memory-storm']));
 
   const letter = G.maps.home.items.find((i) => i.id === 'letter');
   G.player.x = 144;
@@ -239,12 +255,70 @@ function runQuestTests() {
   updateFade(0.3);
   ok('pindah ke dalam rumah', G.mapId === 'home');
 
-  // ending trigger
+  // chapter 2: the opened gate leads to the hill, not straight to the ending
   G.flags.gateOpen = true;
   enterMap('village', { x: tcx(14), y: tcy(1) });
   G.player.grace = 0;
   checkExits();
-  ok('gerbang memicu ending', G.flags.ending);
+  ok('gerbang memicu transisi bukit', G.fade.active);
+  updateFade(0.3);
+  updateFade(0.3);
+  ok('gerbang menuju Bukit Menara', G.mapId === 'hill');
+  ok('Bab 2 dimulai otomatis', G.flags.ch2Started);
+  ok('intro Bab 2 tampil', G.dialog.open);
+  advanceAllDialogs();
+  ok('HUD menampilkan Bab 2', dom.chapterTag.textContent === 'BAB 2');
+  ok('HUD memori dimulai 0/3', dom.questCount.textContent === '0/3');
+
+  const hill = G.maps.hill;
+  ok('peta bukit punya 3 kenangan', hill.memories.length === 3);
+  ok('cahaya ibu awalnya tersembunyi',
+    hill.npcs.find((n) => n.id === 'laras').hidden === true);
+
+  for (let i = 0; i < hill.memories.length; i++) {
+    const m = hill.memories[i];
+    G.player.x = m.x;
+    G.player.y = m.y + 4;
+    updateTarget();
+    ok('kenangan ' + (i + 1) + ' bisa ditargetkan',
+      G.target && G.target.kind === 'memory' && G.target.ref === m);
+    if (G.target) useTarget(G.target);
+    advanceAllDialogs();
+    ok('kenangan ' + (i + 1) + ' tersimpan',
+      G.flags[m.flag] && memoryCount() === i + 1);
+  }
+  ok('ketiga kenangan menyatu', allMemories());
+  ok('cahaya ibu muncul di menara',
+    hill.npcs.find((n) => n.id === 'laras').hidden === false);
+  ok('papan bukit bisa dibaca', (() => {
+    interactWith('signHill');
+    const okSign = G.dialog.open && G.dialog.speaker === 'Papan Bukit';
+    advanceAllDialogs();
+    return okSign;
+  })());
+
+  const ch2snap = SaveSystem.serialize();
+  const ch2load = SaveSystem.applyData(ch2snap);
+  ok('save mencatat Bab 2 & kenangan',
+    ch2snap.flags.ch2Started && ch2snap.flags.memory1 &&
+    ch2snap.flags.memory3 && !!ch2snap.maps.hill);
+  ok('Bab 2 & kenangan dapat dipulihkan',
+    !!ch2load && G.mapId === 'hill' && G.flags.ch2Started && memoryCount() === 3);
+  const echo = G.maps.hill.npcs.find((n) => n.id === 'laras');
+  ok('cahaya ibu pulih dari save', echo && !echo.hidden);
+  G.player.x = echo.x;
+  G.player.y = echo.y + 8;
+  updateTarget();
+  ok('cahaya ibu bisa diajak bicara',
+    G.target && G.target.kind === 'npc' && G.target.ref.id === 'laras');
+  if (G.target) useTarget(G.target);
+  advanceAllDialogs();
+  updateFade(0.6);
+  updateFade(0.6);
+  ok('menara menyala & cerita tamat',
+    G.flags.ending && G.flags.ch2Done && G.scene === 'ending');
+  ok('teks ending dari data cerita',
+    /menara/i.test(dom.endingLine.textContent));
 
   G.testResults = results;
   G.scene = 'test';

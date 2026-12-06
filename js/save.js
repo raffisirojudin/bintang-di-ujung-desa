@@ -93,9 +93,12 @@ const SaveSystem = (() => {
     if (!data) return null;
     const f = data.flags || {};
     const questDone = (f.budiDone ? 1 : 0) + (f.sariDone ? 1 : 0) + (f.rakaDone ? 1 : 0);
+    const memories = (f.memory1 ? 1 : 0) + (f.memory2 ? 1 : 0) + (f.memory3 ? 1 : 0);
     return {
       savedAt: data.savedAt || 0,
       questDone,
+      memories,
+      chapter: f.ch2Started ? 2 : 1,
       fireflies: Array.isArray(data.fireflies) ? data.fireflies.length : 0,
       playTime: data.playTime || 0,
       mapId: data.mapId,
@@ -155,6 +158,12 @@ const SaveSystem = (() => {
         });
       }
     });
+
+    // The tower echo is a story state, not a saved NPC position.
+    const echo = G.maps.hill && G.maps.hill.npcs.find((n) => n.id === 'laras');
+    if (echo) {
+      echo.hidden = !(G.flags.memory1 && G.flags.memory2 && G.flags.memory3);
+    }
 
     G.mapId = data.mapId;
     G.map = G.maps[data.mapId];
