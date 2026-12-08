@@ -95,6 +95,7 @@ function renderWorld(t) {
   drawFireflies(cam, t);
   drawMemories(cam, t);
   drawEntities(cam, t);
+  drawCharm(cam, t);
   drawQuestMarks(cam, t);
 
   // map tint
@@ -121,6 +122,7 @@ function renderWorld(t) {
   drawCaptureFx(cam);
   ctx.drawImage(Gfx.getVignette(), 0, 0);
   drawLampGlow(cam, t);
+  drawMinimap(t);
 
   if (G.target && !G.dialog.open) drawBubble(cam, t);
 
@@ -214,12 +216,15 @@ function drawDayTint() {
 }
 
 function drawLanternLight(cam, t) {
-  if (G.mapId !== 'forest' || !hasItem('lantern')) return;
+  if (G.mapId !== 'forest' && G.mapId !== 'cave') return;
+  const hasLight = hasItem('lantern') || G.flags.upgLantern;
+  if (!hasLight) return;
+  const radius = G.flags.upgLantern ? 76 : 56;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   ctx.globalAlpha = 0.55 + 0.06 * Math.sin(t * 4.2);
-  ctx.drawImage(Gfx.glow('255,198,102', 56),
-    Math.round(G.player.x - 56 - cam.x), Math.round(G.player.y - 12 - 56 - cam.y));
+  ctx.drawImage(Gfx.glow(G.flags.upgLantern ? '208,232,255' : '255,198,102', radius),
+    Math.round(G.player.x - radius - cam.x), Math.round(G.player.y - 12 - radius - cam.y));
   ctx.restore();
 }
 
@@ -255,6 +260,22 @@ function drawItems(cam, t) {
       ctx.globalAlpha = 0.5 + 0.18 * Math.sin(t * 2.4 + i);
       ctx.drawImage(Gfx.glow(rgb, 22),
         Math.round(item.x - 22 - cam.x), Math.round(item.y - 14 - 22 - cam.y));
+      ctx.restore();
+    }
+    if (item.icon === 'coin') {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.42 + 0.16 * Math.sin(t * 3 + i * 1.3);
+      ctx.drawImage(Gfx.glow('255,214,110', 15),
+        Math.round(item.x - 15 - cam.x), Math.round(item.y - 14 - 15 - cam.y));
+      ctx.restore();
+    }
+    if (item.icon === 'oldmap') {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.3 + 0.15 * Math.sin(t * 2.2 + i);
+      ctx.drawImage(Gfx.glow('255,230,170', 18),
+        Math.round(item.x - 18 - cam.x), Math.round(item.y - 14 - 18 - cam.y));
       ctx.restore();
     }
 
@@ -316,14 +337,35 @@ function drawEntities(cam, t) {
   }
 }
 
+function drawCharm(cam, t) {
+  if (!G.flags.upgCharm) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 3; i++) {
+    const ang = t * 1.5 + i * 2.094;
+    const x = G.player.x + Math.cos(ang) * 13;
+    const y = G.player.y - 12 + Math.sin(ang * 1.3) * 4;
+    const a = 0.55 + 0.3 * Math.sin(t * 3.1 + i * 1.7);
+    ctx.globalAlpha = a;
+    ctx.drawImage(Gfx.glow('255,216,120', 10),
+      Math.round(x - 10 - cam.x), Math.round(y - 10 - cam.y));
+    ctx.globalAlpha = Math.min(1, a + 0.3);
+    ctx.fillStyle = '#ffec9a';
+    ctx.fillRect(Math.round(x - cam.x), Math.round(y - cam.y), 1, 1);
+  }
+  ctx.restore();
+}
+
 function drawQuestMarks(cam, t) {
   const f = G.flags;
   for (const n of G.map.npcs) {
     let active = false;
-    if (n.id === 'budi') active = f.letterTaken && !f.budiDone;
-    else if (n.id === 'sari') active = f.budiDone && !f.sariDone;
-    else if (n.id === 'raka') active = f.sariDone && !f.rakaDone;
+    if (n.id === 'budi') active = (f.letterTaken && !f.budiDone) || (f.budiDone && !f.sideBudiDone);
+    else if (n.id === 'sari') active = (f.budiDone && !f.sariDone) || (f.sariDone && !f.sideSariDone);
+    else if (n.id === 'raka') active = (f.sariDone && !f.rakaDone) || (f.rakaDone && !f.sideRakaDone);
     else if (n.id === 'laras') active = allMemories() && !f.ending;
+    else if (n.id === 'guardian') active = f.caveEntered && !allCrystals();
+    else if (n.id === 'merchant') active = f.letterTaken && !f.shopVisited;
     if (!active) continue;
 
     const x = Math.round(n.x - cam.x);
@@ -398,6 +440,78 @@ function drawLampGlow(cam, t) {
     ctx.drawImage(glow, Math.round(cx - 44), Math.round(cy - 44));
   }
   ctx.restore();
+}
+
+/* ---------------- minimap (unlocked by Raka's old map) ---------------- */
+function minimapColor(ch) {
+  if (ch === 'w') return '#3f6db8';
+  if (ch === 'b') return '#9c7a4a';
+  if (ch === 'd') return '#b08a58';
+  if (ch === 's') return '#7a848c';
+  if (ch === '.') return '#7a5a3a';
+  if (ch === '#' || ch === 'h' || ch === 'r') return '#3a2c3e';
+  if (World.SOLID.has(ch)) return '#2c4030';
+  return '#4e8650';
+}
+
+function drawMinimap(t) {
+  if (!dom.minimap || !dom.minimapWrap || dom.minimapWrap.classList.contains('hidden')) return;
+  const frame = Math.floor(t * 8);
+  if (frame === G.minimapFrame) return;
+  G.minimapFrame = frame;
+
+  const cv = dom.minimap;
+  const c = cv.getContext('2d');
+  const W = cv.width;
+  const H = cv.height;
+  const map = G.map;
+  c.imageSmoothingEnabled = false;
+  c.fillStyle = '#0b0710';
+  c.fillRect(0, 0, W, H);
+
+  const scale = Math.min((W - 6) / map.w, (H - 6) / map.h);
+  const ox = Math.floor((W - map.w * scale) / 2);
+  const oy = Math.floor((H - map.h * scale) / 2);
+  const cell = Math.max(1, Math.ceil(scale));
+
+  for (let ty = 0; ty < map.h; ty++) {
+    for (let tx = 0; tx < map.w; tx++) {
+      c.fillStyle = minimapColor(map.tiles[ty][tx]);
+      c.fillRect(ox + Math.floor(tx * scale), oy + Math.floor(ty * scale), cell, cell);
+    }
+  }
+
+  const dot = (x, y, color, size) => {
+    c.fillStyle = color;
+    c.fillRect(
+      ox + Math.floor((x / TILE) * scale),
+      oy + Math.floor((y / TILE) * scale),
+      size, size
+    );
+  };
+
+  for (const ex of map.exits) {
+    dot(ex.tx * TILE + 8, ex.ty * TILE + 8, '#7fe3e0', 2);
+  }
+  for (const item of map.items) {
+    if (item.taken) continue;
+    if (item.requires && !G.flags[item.requires]) continue;
+    if (item.id === 'letter') continue;
+    dot(item.x, item.y, '#ffd76e', 1);
+  }
+  for (const m of map.memories || []) {
+    if (!G.flags[m.flag]) dot(m.x, m.y, '#8fe0c8', 2);
+  }
+  for (const n of map.npcs) {
+    if (!n.hidden) dot(n.x, n.y, '#f2a8c8', 2);
+  }
+
+  const blink = Math.sin(t * 6) > -0.2;
+  if (blink) dot(G.player.x, G.player.y, '#fff6d8', 2);
+
+  c.strokeStyle = '#6f5470';
+  c.lineWidth = 1;
+  c.strokeRect(0.5, 0.5, W - 1, H - 1);
 }
 
 /* ============================================================

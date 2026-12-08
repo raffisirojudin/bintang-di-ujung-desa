@@ -733,6 +733,16 @@ const Gfx = (() => {
       shirt: '#5f7f5f', shirtD: '#4a644a',
       accent: '#9cc784', accentD: '#72955f',
       pants: '#4a5a4a', shoe: '#38463a'
+    },
+    merchant: {
+      kind: 'merchant',
+      skin: '#d9a77c', skinD: '#bd8c62',
+      hair: '#4a3428', hairL: '#6a4c38',
+      eye: '#2c2220',
+      shirt: '#a8743f', shirtD: '#8a5a2e',
+      accent: '#e0b25f', accentD: '#b8893f',
+      pants: '#5a4636', shoe: '#3a2c22',
+      pack: '#6b4a2e', packD: '#4f3520'
     }
   };
 
@@ -895,6 +905,14 @@ const Gfx = (() => {
       p.px(9, 12, pal.accent, 1, 1);
       p.px(4, 13, pal.jacketD, 8, 1);
       p.px(7, 14, pal.accentD, 2, 1);
+    } else if (pal.kind === 'merchant') {
+      p.px(4, 11, pal.accent, 8, 3);
+      p.px(4, 10, pal.accentD, 8, 1);
+      p.px(6, 12, pal.accentD, 1, 1);
+      p.px(9, 12, pal.accentD, 1, 1);
+      p.px(10, 11, pal.pack, 3, 4);
+      p.px(10, 11, pal.packD, 3, 1);
+      p.px(6, 14, pal.accentD, 4, 1);
     }
 
     // neck
@@ -922,6 +940,11 @@ const Gfx = (() => {
     } else if (pal.kind === 'sari') {
       p.px(2, 10, pal.scarf, 2, 3);
       p.px(12, 10, pal.scarf, 2, 3);
+    } else if (pal.kind === 'merchant') {
+      p.px(2, 2, pal.accent, 12, 2);
+      p.px(4, 0, pal.accentD, 8, 2);
+      p.px(3, 3, pal.accentD, 10, 1);
+      if (dir !== 'up') p.px(3, 4, pal.accentD, 10, 1);
     }
   }
 
@@ -982,6 +1005,79 @@ const Gfx = (() => {
       p.px(9, 4, dark, 2, 4);
       p.px(6, 9, dark, 1, 2);
       p.px(8, 3, '#ffffff', 1, 1);
+    } else if (id === 'coin') {
+      p.px(4, 3, '#b88a44', 8, 10);
+      p.px(3, 5, '#c98f45', 10, 6);
+      p.px(5, 4, '#e9bd6e', 6, 8);
+      p.px(6, 5, '#f7dc9a', 4, 2);
+      p.px(5, 7, '#f7dc9a', 2, 3);
+      p.px(9, 9, '#b88a44', 2, 2);
+      p.px(7, 6, '#fff3c6', 2, 1);
+      p.px(8, 5, '#fff3c6', 1, 3);
+      p.px(7, 9, '#fff3c6', 1, 1);
+    } else if (id === 'flower') {
+      p.px(7, 7, '#4f8653', 2, 8);
+      p.px(5, 11, '#5ea962', 2, 1);
+      p.px(9, 9, '#5ea962', 2, 1);
+      p.px(5, 3, '#f0a8c8', 6, 2);
+      p.px(4, 4, '#f0a8c8', 2, 4);
+      p.px(10, 4, '#f0a8c8', 2, 4);
+      p.px(6, 8, '#f0a8c8', 4, 2);
+      p.px(6, 4, '#f7c6dd', 2, 2);
+      p.px(7, 5, '#ffd76e', 2, 2);
+      p.px(7, 6, '#c98f45', 2, 1);
+    } else if (id === 'mushroom') {
+      p.px(6, 8, '#e0c9a4', 4, 5);
+      p.px(5, 11, '#c9ae85', 6, 2);
+      p.px(3, 5, '#c96a52', 10, 4);
+      p.px(4, 3, '#e08a6a', 8, 2);
+      p.px(5, 2, '#e8a07a', 6, 1);
+      p.px(4, 6, '#f7d9b0', 2, 1);
+      p.px(9, 4, '#f7d9b0', 1, 1);
+      p.px(7, 7, '#f7d9b0', 2, 1);
+    } else if (id === 'oldmap') {
+      p.px(2, 4, '#bda26f', 12, 9);
+      p.px(2, 3, '#e4d3ac', 12, 9);
+      p.px(3, 4, '#f0e3c2', 10, 2);
+      p.px(3, 7, '#a98a58', 6, 1);
+      p.px(4, 9, '#a98a58', 7, 1);
+      p.px(9, 5, '#a98a58', 1, 4);
+      p.px(5, 10, '#b85a4a', 2, 2);
+      p.px(11, 8, '#b85a4a', 1, 1);
+      p.px(2, 11, '#c9b184', 12, 1);
+    } else if (id === 'boot') {
+      p.px(5, 3, '#7a5a8a', 6, 7);
+      p.px(4, 6, '#8a6a9a', 7, 3);
+      p.px(3, 9, '#6a4a7a', 9, 3);
+      p.px(3, 12, '#3a2c44', 10, 1);
+      p.px(6, 4, '#e0b25f', 2, 1);
+      p.px(6, 6, '#e0b25f', 4, 1);
+      p.px(7, 10, '#c9a15f', 2, 1);
+    } else if (id === 'silverlantern') {
+      p.px(6, 0, '#8a9aa8', 4, 1);
+      p.px(5, 1, '#8a9aa8', 1, 2);
+      p.px(10, 1, '#8a9aa8', 1, 2);
+      p.px(4, 3, '#aab8c4', 8, 2);
+      p.px(5, 2, '#d6e2ec', 6, 1);
+      p.px(4, 5, '#8a9aa8', 8, 7);
+      p.px(5, 5, '#d6ebff', 6, 6);
+      p.px(6, 6, '#f2f9ff', 3, 3);
+      p.px(3, 12, '#8a9aa8', 10, 2);
+      p.px(5, 14, '#6f7f8c', 6, 1);
+      p.px(7, 8, '#ffffff', 2, 1);
+    } else if (id === 'charm') {
+      p.px(7, 1, '#e9bd6e', 2, 2);
+      p.px(5, 3, '#e9bd6e', 6, 2);
+      p.px(3, 5, '#e9bd6e', 10, 2);
+      p.px(4, 7, '#e9bd6e', 8, 2);
+      p.px(5, 9, '#e9bd6e', 6, 2);
+      p.px(6, 11, '#e9bd6e', 4, 2);
+      p.px(7, 13, '#e9bd6e', 2, 2);
+      p.px(7, 5, '#fff3c6', 2, 4);
+      p.px(5, 6, '#f7dc9a', 2, 1);
+      p.px(9, 6, '#f7dc9a', 2, 1);
+      p.px(6, 8, '#fff3c6', 4, 1);
+      p.px(7, 9, '#f7dc9a', 2, 1);
     } else if (id === 'flour') {
       p.px(3, 4, '#e3cfa4', 10, 11);
       p.px(3, 4, '#f0dfba', 10, 1);

@@ -29,9 +29,14 @@
           <div class="panel-head">
             <span class="panel-title">TAS</span>
             <span class="bag-note">3 slot</span>
+            <span id="coin-count" class="coin-count">◈ 0</span>
+            <button id="book-btn" type="button" title="Buku Perjalanan (Q)" aria-label="Buka buku perjalanan">▤</button>
             <button id="mute-btn" type="button" title="Nyalakan / matikan musik (M)" aria-label="Nyalakan atau matikan musik">♪</button>
           </div>
           <div id="bag-slots"></div>
+          <div id="minimap-wrap" class="hidden">
+            <canvas id="minimap" width="72" height="48" aria-label="Peta kecil"></canvas>
+          </div>
         </div>
       </header>
 
@@ -49,6 +54,7 @@
       <div id="controls-hint">
         <span><kbd>WASD</kbd>/<kbd>↑↓←→</kbd> jalan</span>
         <span><kbd>SPASI</kbd> aksi</span>
+        <span><kbd>Q</kbd> buku</span>
         <span><kbd>M</kbd> musik</span>
       </div>
 
@@ -71,6 +77,7 @@
           <div class="keys">
             <span><kbd>WASD</kbd> bergerak</span>
             <span><kbd>SPASI</kbd> bicara / ambil</span>
+            <span><kbd>Q</kbd> buku perjalanan</span>
             <span><kbd>M</kbd> musik</span>
           </div>
           <p class="credit-line">Sebuah game piksel 2D · 3 bab · durasi ±30–40 menit</p>
@@ -95,6 +102,45 @@
         </div>
       </div>
 
+      <div id="journal-screen" class="screen hidden">
+        <div class="journal-card panel">
+          <div class="journal-head">
+            <p class="panel-title">BUKU PERJALANAN</p>
+            <div class="journal-head-actions">
+              <span class="journal-sub">Q / ESC untuk menutup</span>
+              <button id="journal-close" type="button" class="pixel-btn small">TUTUP</button>
+            </div>
+          </div>
+          <div class="journal-columns">
+            <section class="journal-section">
+              <h4>ALUR UTAMA</h4>
+              <ul id="journal-main"></ul>
+            </section>
+            <section class="journal-section">
+              <h4>MISI SAMPINGAN</h4>
+              <ul id="journal-side"></ul>
+            </section>
+          </div>
+          <section class="journal-section">
+            <h4>MEDALI</h4>
+            <div id="journal-medals" class="medal-grid"></div>
+          </section>
+          <div id="journal-stats" class="journal-stats"></div>
+        </div>
+      </div>
+
+      <div id="shop-screen" class="screen hidden">
+        <div class="shop-card panel">
+          <div class="shop-head">
+            <p class="panel-title">PEDAGANG KELILING</p>
+            <span id="shop-coins" class="shop-coins">◈ 0 koin</span>
+          </div>
+          <p id="shop-copy" class="shop-copy"></p>
+          <div id="shop-list"></div>
+          <button id="shop-close" type="button" class="pixel-btn small">TUTUP</button>
+        </div>
+      </div>
+
       <div id="pause-screen" class="screen hidden">
         <div class="pause-card panel">
           <p class="panel-title">JEDA SEJENAK</p>
@@ -102,12 +148,14 @@
           <div class="pause-actions">
             <button id="resume-btn" type="button" class="pixel-btn small">LANJUTKAN</button>
             <button id="save-btn" type="button" class="pixel-btn small ghost">SIMPAN SEKARANG</button>
+            <button id="journal-btn" type="button" class="pixel-btn small ghost">BUKU PERJALANAN</button>
           </div>
           <p id="pause-save-note" class="pause-save-note"></p>
           <button id="quit-btn" type="button" class="link-btn">simpan &amp; kembali ke judul</button>
           <button id="restart-btn" type="button" class="link-btn">mulai ulang dari rumah</button>
           <div class="keys">
             <span><kbd>ESC</kbd> lanjut</span>
+            <span><kbd>Q</kbd> buku</span>
             <span><kbd>M</kbd> musik</span>
           </div>
         </div>

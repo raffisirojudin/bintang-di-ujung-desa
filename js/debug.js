@@ -1,7 +1,12 @@
 /* ============================================================
    Debug harness & self-tests.
-   ?debug=title|home|village|forest|hill|dialog|ending|pause
+   ?debug=title|home|village|forest|hill|cave|dialog|ending|pause|shop|book
    ?debug=hill&m=0..3
+   ?debug=cave&cr=0..3
+   ?debug=shop&coins=20
+   ?debug=book
+   &side=1  (unlock side-quest pickups)
+   &upg=1   (own all shop upgrades)
    ?test=1
    ============================================================ */
 'use strict';
@@ -80,6 +85,26 @@ function setupDebugOrTests() {
     if (mode === 'dialog') {
       G.flags.budiStarted = true;
       enterMap('village', { x: tcx(7), y: tcy(11) });
+    } else if (mode === 'book') {
+      G.flags.budiStarted = true;
+      G.flags.budiDone = true;
+      G.flags.sariDone = true;
+      G.flags.rakaDone = true;
+      G.flags.gateOpen = true;
+      G.flags.ch2Started = true;
+      G.flags.memory1 = true;
+      G.flags.memory2 = true;
+      G.flags.sideBudiStarted = true;
+      G.flags.sideSariStarted = true;
+      G.flags.sideRakaStarted = true;
+      G.flags.flower1 = true;
+      G.flags.flower2 = true;
+      G.flags.mushroom1 = true;
+      G.flags.medalFirstStep = true;
+      G.flags.medalHelper = true;
+      G.coins = 11;
+      G.hearts = { budi: 2, sari: 1, raka: 1, laras: 1, guardian: 0, merchant: 0 };
+      enterMap('village', { x: tcx(13), y: tcy(11) });
     } else {
       G.flags.budiStarted = true;
       enterMap('village', { x: tcx(13), y: tcy(11) });
@@ -137,14 +162,29 @@ function setupDebugOrTests() {
     G.player.y = py * TILE + 8;
   }
 
+  if (params.get('side') === '1') {
+    G.flags.sideBudiStarted = true;
+    G.flags.sideSariStarted = true;
+    G.flags.sideRakaStarted = true;
+  }
+  if (params.get('upg') === '1') {
+    G.flags.upgSpeed = true;
+    G.flags.upgLantern = true;
+    G.flags.upgCharm = true;
+  }
+
   const pdir = params.get('dir');
   if (pdir) G.player.dir = pdir;
 
   G.player.grace = 999;
   G.fade = { active: false, t: 0, phase: 'in', cb: null, dur: 0.3 };
+  const coinParam = parseInt(params.get('coins'), 10);
+  if (Number.isFinite(coinParam)) G.coins = clamp(coinParam, 0, 999);
   updateHud();
 
   if (mode === 'pause') togglePause(true);
+  if (mode === 'book') openJournal();
+  if (mode === 'shop') openShop();
 
   if (mode === 'dialog') {
     openDialog('Pak Budi', Story.budi(storyState()));
@@ -182,6 +222,18 @@ function runQuestTests() {
   if (G.target) useTarget(G.target);
   advanceAllDialogs();
   ok('surat bisa diambil', G.flags.letterTaken && hasItem('letter'));
+  ok('medali langkah pertama terbuka', G.flags.medalFirstStep);
+
+  const homeCoin = G.maps.home.items.find((i) => i.id === 'coin-home');
+  G.player.x = homeCoin.x;
+  G.player.y = homeCoin.y + 4;
+  updateTarget();
+  ok('koin bisa ditargetkan',
+    G.target && G.target.kind === 'item' && G.target.ref === homeCoin);
+  if (G.target) useTarget(G.target);
+  ok('koin bertambah & HUD diperbarui',
+    G.coins === 2 && /2/.test(dom.coinCount.textContent));
+  ok('koin tercatat di tas cerita', storyState().coins === 2);
 
   const homeFirefly = G.maps.home.fireflies[0];
   G.player.x = homeFirefly.x;
@@ -266,6 +318,11 @@ function runQuestTests() {
     !!loaded && G.flags.rakaDone && G.flags.gateOpen && hasItem('letter') && !hasItem('lantern'));
   ok('waktu bermain dipulihkan', Math.abs(G.playTime - 123.4) < 0.1);
   ok('pemain dipulihkan di peta desa', G.mapId === 'village' && G.scene === 'play');
+  ok('save mencatat koin, hati & peta',
+    snap.coins === 2 && snap.hearts.budi >= 1 && snap.visited.includes('forest'));
+  ok('koin, hati & peta dipulihkan',
+    G.coins === 2 && G.hearts.budi === snap.hearts.budi &&
+    G.visited.includes('forest') && G.visited.includes('home'));
 
   // house door transition
   G.player.grace = 0;
@@ -372,6 +429,132 @@ function runQuestTests() {
   ok('ketiga kristal terkumpul', allCrystals());
   ok('HUD kristal 3/3', dom.questCount.textContent === '3/3');
 
+  /* ---------------- side quests, coins & shop ---------------- */
+  const sideBudiNpc = G.maps.village.npcs.find((n) => n.id === 'budi');
+  const sideSariNpc = G.maps.village.npcs.find((n) => n.id === 'sari');
+  const sideRakaNpc = G.maps.village.npcs.find((n) => n.id === 'raka');
+  const sideMerchantNpc = G.maps.village.npcs.find((n) => n.id === 'merchant');
+
+  enterMap('village', { x: tcx(13), y: tcy(11) });
+  talkBudi(sideBudiNpc);
+  advanceAllDialogs();
+  ok('misi sampingan Budi dimulai', G.flags.sideBudiStarted);
+  talkSari(sideSariNpc);
+  advanceAllDialogs();
+  ok('misi sampingan Sari dimulai', G.flags.sideSariStarted);
+  talkRaka(sideRakaNpc);
+  advanceAllDialogs();
+  ok('misi sampingan Raka dimulai', G.flags.sideRakaStarted);
+
+  const mapsToClear = ['home', 'village', 'forest', 'hill'];
+  for (const id of mapsToClear) {
+    const m = G.maps[id];
+    enterMap(id, { x: m.spawn.x, y: m.spawn.y });
+    for (const it of m.items.slice()) {
+      if (it.taken) continue;
+      if (it.icon === 'coin') {
+        pickupItem(it);
+      } else if (it.icon === 'flower' && G.flags.sideBudiStarted) {
+        pickupItem(it);
+        advanceAllDialogs();
+      } else if (it.icon === 'mushroom' && G.flags.sideSariStarted) {
+        pickupItem(it);
+        advanceAllDialogs();
+      } else if (it.icon === 'oldmap' && G.flags.sideRakaStarted) {
+        pickupItem(it);
+        advanceAllDialogs();
+      }
+    }
+    for (const f of m.fireflies || []) catchFirefly(f);
+  }
+  ok('tiga bunga liar terkumpul', flowerCount() === 3);
+  ok('dua jamur hutan terkumpul', mushroomCount() === 2);
+  ok('peta lama ditemukan', G.flags.oldMapFound);
+  ok('peta membuka minimap', !dom.minimapWrap.classList.contains('hidden'));
+  ok('koin terkumpul dari peta', G.coins === 15);
+  ok('medali kantong belum terbuka', !G.flags.medalRich);
+
+  drawMinimap(100);
+  const mm = dom.minimap.getContext('2d').getImageData(0, 0, 72, 48).data;
+  let litPixels = 0;
+  for (let i = 0; i < mm.length; i += 4) {
+    if (mm[i] + mm[i + 1] + mm[i + 2] > 60) litPixels++;
+  }
+  ok('minimap tergambar', litPixels > 100);
+
+  enterMap('village', { x: tcx(13), y: tcy(11) });
+  talkBudi(sideBudiNpc);
+  advanceAllDialogs();
+  ok('bunga untuk toko selesai',
+    G.flags.sideBudiDone && G.coins === 19 && G.hearts.budi === 3);
+  talkSari(sideSariNpc);
+  advanceAllDialogs();
+  ok('ramuan sore selesai',
+    G.flags.sideSariDone && G.coins === 22 && G.hearts.sari === 3);
+  ok('medali kantong berkilau terbuka', G.flags.medalRich);
+  enterMap('hill', { x: tcx(14), y: tcy(24) });
+  talkRaka(sideRakaNpc);
+  advanceAllDialogs();
+  ok('peta lama selesai',
+    G.flags.sideRakaDone && G.coins === 27 && G.hearts.raka === 3);
+  ok('semua misi sampingan selesai',
+    allSideQuests() && G.flags.medalFriend && sideQuestDoneCount() === 3);
+  ok('hati tidak melebihi tiga', (() => {
+    awardHeart('budi', 'bonus-test');
+    return G.hearts.budi === 3;
+  })());
+
+  openJournal();
+  ok('buku perjalanan terbuka',
+    G.bookOpen && !dom.journalScreen.classList.contains('hidden'));
+  ok('buku menampilkan alur utama',
+    dom.journalMain.textContent.includes('BAB 1') &&
+    dom.journalMain.textContent.includes('BAB 3'));
+  ok('buku menampilkan misi sampingan',
+    dom.journalSide.textContent.includes('Bunga untuk Toko') &&
+    dom.journalSide.textContent.includes('Peta Lama'));
+  ok('buku menampilkan medali & hati',
+    dom.journalMedals.querySelectorAll('.medal').length === 9 &&
+    dom.journalStats.textContent.includes('Pak Budi'));
+  closeJournal();
+  ok('buku perjalanan tertutup',
+    !G.bookOpen && dom.journalScreen.classList.contains('hidden'));
+
+  talkMerchant(sideMerchantNpc);
+  advanceAllDialogs();
+  ok('pedagang membuka toko',
+    G.shopOpen && dom.shopList.children.length === 3 && G.flags.shopVisited);
+  buyUpgrade('upgSpeed');
+  ok('sepatu ringan dibeli', G.flags.upgSpeed && G.coins === 19);
+  const coinsBeforeRepeat = G.coins;
+  buyUpgrade('upgSpeed');
+  ok('upgrade tidak terbeli dua kali',
+    G.coins === coinsBeforeRepeat && G.flags.upgSpeed);
+  buyUpgrade('upgLantern');
+  buyUpgrade('upgCharm');
+  ok('semua upgrade dimiliki',
+    allUpgrades() && G.coins === 3 && G.hearts.merchant === 3);
+  closeShop();
+  ok('toko tertutup', !G.shopOpen);
+
+  const sideSnap = SaveSystem.serialize();
+  const sideLoad = SaveSystem.applyData(sideSnap);
+  ok('save mencatat koin, medali & misi sampingan',
+    sideSnap.coins === 3 && sideSnap.hearts.budi === 3 &&
+    sideSnap.flags.sideBudiDone && sideSnap.visited.length === 5);
+  ok('koin, hati & upgrade dipulihkan',
+    !!sideLoad && G.coins === 3 && G.hearts.budi === 3 &&
+    G.flags.upgSpeed && G.flags.upgLantern && G.flags.upgCharm &&
+    G.flags.oldMapFound);
+  ok('misi sampingan pulih dari save',
+    G.flags.sideBudiDone && G.flags.sideSariDone &&
+    G.flags.sideRakaDone && allSideQuests());
+  ok('medali pulih dari save', medalCount() === 8);
+  ok('minimap tetap terbuka setelah load',
+    !dom.minimapWrap.classList.contains('hidden'));
+  ok('peta yang dikunjungi pulih',
+    G.visited.length === 5 && G.visited.includes('cave'));
+
   // return to the tower light for the true ending
   enterMap('hill', { x: tcx(14), y: tcy(1) });
   const echo2 = G.maps.hill.npcs.find((n) => n.id === 'laras');
@@ -389,6 +572,11 @@ function runQuestTests() {
     G.flags.ending && G.flags.ch2Done && G.scene === 'ending');
   ok('teks ending dari data cerita',
     /menara/i.test(dom.endingLine.textContent));
+  ok('medali pulang terbuka', G.flags.medalHome && medalCount() === 9);
+  ok('ending menampilkan statistik',
+    /3 koin/.test(dom.endingBonus.textContent) &&
+    /9\/9 medali/.test(dom.endingBonus.textContent) &&
+    /3\/3 misi sampingan/.test(dom.endingBonus.textContent));
 
   G.testResults = results;
   G.scene = 'test';

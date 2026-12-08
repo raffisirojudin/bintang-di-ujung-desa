@@ -20,8 +20,24 @@ const dom = {
   questText: $('quest-text'),
   questCount: $('quest-count'),
   fireflyCount: $('firefly-count'),
+  coinCount: $('coin-count'),
   bagSlots: $('bag-slots'),
   muteBtn: $('mute-btn'),
+  bookBtn: $('book-btn'),
+  minimap: $('minimap'),
+  minimapWrap: $('minimap-wrap'),
+  journalScreen: $('journal-screen'),
+  journalMain: $('journal-main'),
+  journalSide: $('journal-side'),
+  journalMedals: $('journal-medals'),
+  journalStats: $('journal-stats'),
+  journalClose: $('journal-close'),
+  journalBtn: $('journal-btn'),
+  shopScreen: $('shop-screen'),
+  shopCoins: $('shop-coins'),
+  shopCopy: $('shop-copy'),
+  shopList: $('shop-list'),
+  shopClose: $('shop-close'),
   chapterTag: $('chapter-tag'),
   chapterBanner: $('chapter-banner'),
   toast: $('toast'),
@@ -65,6 +81,13 @@ const G = {
   flags: {},
   inventory: [],
   fireflies: [],
+  coins: 0,
+  hearts: {},
+  visited: [],
+  heartMilestones: [],
+  bookOpen: false,
+  shopOpen: false,
+  minimapFrame: -1,
   playTime: 0,
   autoSaveT: 0,
   dayT: 0,
@@ -137,14 +160,46 @@ function defaultFlags() {
     memory2: false,
     memory3: false,
     ch2Done: false,
-    // Chapter 3 (Cave) flags
+    // Chapter 3 (Cave) flags
     caveEntered: false,
     crystal1: false,
     crystal2: false,
     crystal3: false,
     finalDone: false,
+    // Side quests
+    sideBudiStarted: false,
+    sideBudiDone: false,
+    sideSariStarted: false,
+    sideSariDone: false,
+    sideRakaStarted: false,
+    sideRakaDone: false,
+    flower1: false,
+    flower2: false,
+    flower3: false,
+    mushroom1: false,
+    mushroom2: false,
+    oldMapFound: false,
+    // Shop
+    shopVisited: false,
+    upgSpeed: false,
+    upgLantern: false,
+    upgCharm: false,
+    // Medals
+    medalFirstStep: false,
+    medalHelper: false,
+    medalLight: false,
+    medalExplorer: false,
+    medalMemory: false,
+    medalCrystal: false,
+    medalFriend: false,
+    medalRich: false,
+    medalHome: false,
     ending: false
   };
+}
+
+function defaultHearts() {
+  return { budi: 0, sari: 0, raka: 0, laras: 0, guardian: 0, merchant: 0 };
 }
 
 function memoryCount() {
@@ -165,13 +220,120 @@ function allCrystals() {
   return crystalCount() >= 3;
 }
 
+function collectibleCount(prefix) {
+  let n = 0;
+  for (let i = 1; i <= 3; i++) {
+    if (G.flags[prefix + i]) n++;
+  }
+  return n;
+}
+
+function flowerCount() {
+  return collectibleCount('flower');
+}
+
+function mushroomCount() {
+  return collectibleCount('mushroom');
+}
+
+function sideQuestDoneCount() {
+  const f = G.flags;
+  return (f.sideBudiDone ? 1 : 0) + (f.sideSariDone ? 1 : 0) + (f.sideRakaDone ? 1 : 0);
+}
+
+function allSideQuests() {
+  return sideQuestDoneCount() >= 3;
+}
+
+function allUpgrades() {
+  const f = G.flags;
+  return f.upgSpeed && f.upgLantern && f.upgCharm;
+}
+
+function medalCount() {
+  let n = 0;
+  for (const a of Story.achievements) {
+    if (G.flags[a.flag]) n++;
+  }
+  return n;
+}
+
+function heartsTotal() {
+  let n = 0;
+  for (const k of Object.keys(G.hearts)) n += G.hearts[k] || 0;
+  return n;
+}
+
 function storyState() {
   return {
     flags: G.flags,
     has: hasItem,
     fireflies: G.fireflies.length,
-    fireflyTotal: fireflyTotal()
+    fireflyTotal: fireflyTotal(),
+    coins: G.coins,
+    hearts: G.hearts,
+    flowerCount: flowerCount(),
+    mushroomCount: mushroomCount(),
+    medals: medalCount(),
+    sideDone: sideQuestDoneCount()
   };
+}
+
+function addCoins(amount, reason) {
+  const n = Math.max(0, Math.round(amount || 0));
+  if (!n) return;
+  G.coins += n;
+  AudioEngine.coin();
+  updateHud();
+  if (reason !== 'silent') toast('+' + n + ' koin');
+  checkAchievements();
+  queueSave(reason || 'coins');
+}
+
+function awardHeart(npc, key) {
+  const token = npc + ':' + key;
+  if (!G.hearts[npc]) G.hearts[npc] = 0;
+  if (G.heartMilestones.includes(token)) return false;
+  G.heartMilestones.push(token);
+  G.hearts[npc] = Math.min(3, G.hearts[npc] + 1);
+  updateHud();
+  return true;
+}
+
+function achievementMet(id) {
+  const f = G.flags;
+  if (id === 'firstStep') return !!f.letterTaken;
+  if (id === 'helper') return !!(f.budiDone && f.sariDone && f.rakaDone);
+  if (id === 'lightkeeper') return G.fireflies.length >= fireflyTotal();
+  if (id === 'explorer') return G.visited.length >= 5;
+  if (id === 'memory') return allMemories();
+  if (id === 'crystal') return allCrystals();
+  if (id === 'friend') return allSideQuests();
+  if (id === 'rich') return G.coins >= 20;
+  if (id === 'home') return !!f.ending;
+  return false;
+}
+
+function checkAchievements(silent) {
+  let unlocked = 0;
+  let lastName = '';
+  for (const a of Story.achievements) {
+    if (G.flags[a.flag]) continue;
+    if (!achievementMet(a.id)) continue;
+    G.flags[a.flag] = true;
+    unlocked++;
+    lastName = a.name;
+  }
+  if (!unlocked) return 0;
+  if (!silent) {
+    toast(unlocked > 1
+      ? unlocked + ' medali terbuka — ' + lastName + ' dan lainnya'
+      : 'Medali terbuka — ' + lastName);
+    AudioEngine.fanfare();
+    queueSave('medal');
+  }
+  updateHud();
+  return unlocked;
 }
 
 function fireflyTotal() {
@@ -337,7 +499,18 @@ function updateHud() {
     dom.fireflyCount.textContent = '✦ ' + G.fireflies.length + '/' + total;
     dom.fireflyCount.classList.toggle('complete', G.fireflies.length >= total);
   }
+  if (dom.coinCount) {
+    dom.coinCount.textContent = '◈ ' + G.coins;
+  }
+  syncMinimap();
   syncBag();
+}
+
+function syncMinimap() {
+  if (!dom.minimapWrap) return;
+  const show = !!G.flags.oldMapFound;
+  dom.minimapWrap.classList.toggle('hidden', !show);
+  document.body.classList.toggle('has-map', show);
 }
 
 function toast(msg) {
@@ -396,6 +569,13 @@ function resetGame() {
   G.flags = defaultFlags();
   G.inventory = [];
   G.fireflies = [];
+  G.coins = 0;
+  G.hearts = defaultHearts();
+  G.visited = ['home'];
+  G.heartMilestones = [];
+  G.bookOpen = false;
+  G.shopOpen = false;
+  G.minimapFrame = -1;
   G.playTime = 0;
   G.autoSaveT = 0;
   G.dayT = 0;
@@ -418,10 +598,12 @@ function resetGame() {
   dom.pauseScreen.classList.add('hidden');
   dom.endingScreen.classList.add('hidden');
   dom.endingScreen.classList.remove('show');
+  if (dom.journalScreen) dom.journalScreen.classList.add('hidden');
+  if (dom.shopScreen) dom.shopScreen.classList.add('hidden');
   dom.toast.classList.remove('show');
   if (dom.chapterBanner) dom.chapterBanner.classList.add('hidden');
   if (dom.chapterBanner) dom.chapterBanner.classList.remove('show');
-  document.body.classList.remove('ending-mode', 'hud-off', 'playing');
+  document.body.classList.remove('ending-mode', 'hud-off', 'playing', 'book-open', 'shop-open');
   updateHud();
 }
 
@@ -446,7 +628,9 @@ function refreshTitleSave() {
       ? info.memories + '/3 kenangan'
       : info.questDone + '/3 misi';
   dom.saveNote.innerHTML = 'Progres tersimpan · <strong>' + progress + '</strong> · ' +
-    '<strong>' + info.fireflies + '/6</strong> kunang-kunang · ' + formatDuration(info.playTime);
+    '<strong>' + info.fireflies + '/6</strong> kunang-kunang · ' +
+    '<strong>◈ ' + (info.coins || 0) + '</strong> · ' +
+    '<strong>❖ ' + (info.medals || 0) + '/9</strong> · ' + formatDuration(info.playTime);
 }
 
 function newGame(showIntro) {
@@ -645,7 +829,7 @@ function onAction() {
     if (G.endingShown) restartGame();
     return;
   }
-  if (G.scene !== 'play' || G.paused || G.fade.active) return;
+  if (G.scene !== 'play' || G.paused || G.fade.active || G.bookOpen || G.shopOpen) return;
   if (G.dialog.open) {
     advanceDialog();
     return;
@@ -657,12 +841,23 @@ function bindInput() {
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape') {
       e.preventDefault();
+      if (G.bookOpen) { closeJournal(); return; }
+      if (G.shopOpen) { closeShop(); return; }
       togglePause();
+      return;
+    }
+    if (e.code === 'KeyQ' || e.code === 'KeyB') {
+      e.preventDefault();
+      if (!e.repeat) toggleJournal();
       return;
     }
     if (e.code === 'KeyM') {
       e.preventDefault();
       toggleMute();
+      return;
+    }
+    if (G.bookOpen || G.shopOpen) {
+      if (KEYMAP[e.code] || ACTION_KEYS.has(e.code)) e.preventDefault();
       return;
     }
     if (KEYMAP[e.code]) {
@@ -708,6 +903,13 @@ function bindInput() {
     restartGame();
   });
   dom.muteBtn.addEventListener('click', () => toggleMute());
+  if (dom.bookBtn) dom.bookBtn.addEventListener('click', () => toggleJournal());
+  if (dom.journalBtn) dom.journalBtn.addEventListener('click', () => {
+    if (G.paused) togglePause(false);
+    openJournal();
+  });
+  if (dom.journalClose) dom.journalClose.addEventListener('click', () => closeJournal());
+  if (dom.shopClose) dom.shopClose.addEventListener('click', () => closeShop());
   dom.dialog.addEventListener('click', () => advanceDialog());
 
   document.addEventListener('visibilitychange', () => {
@@ -812,7 +1014,8 @@ function updatePlayer(dt) {
     if (Math.abs(dx) > Math.abs(dy)) G.player.dir = dx > 0 ? 'right' : 'left';
     else G.player.dir = dy > 0 ? 'down' : 'up';
     const len = Math.hypot(dx, dy) || 1;
-    movePlayer((dx / len) * SPEED * dt, (dy / len) * SPEED * dt);
+    const speed = SPEED * (G.flags.upgSpeed ? 1.18 : 1);
+    movePlayer((dx / len) * speed * dt, (dy / len) * speed * dt);
     G.player.moving = true;
     G.player.walkT += dt;
   } else {
@@ -825,6 +1028,7 @@ function updatePlayer(dt) {
 function enterMap(id, spawn) {
   G.mapId = id;
   G.map = G.maps[id];
+  if (!G.visited.includes(id)) G.visited.push(id);
   G.player.x = spawn.x;
   G.player.y = spawn.y;
   G.player.dir = 'down';
@@ -835,6 +1039,7 @@ function enterMap(id, spawn) {
   setPrompt(false);
   AudioEngine.door();
   updateHud();
+  checkAchievements();
 
   if (id === 'hill' && !G.flags.ch2Started) {
     G.flags.ch2Started = true;
@@ -913,7 +1118,14 @@ function checkExits() {
 function updateEndingCopy() {
   const copy = Story.ending({ fireflies: G.fireflies.length, fireflyTotal: fireflyTotal() });
   if (dom.endingLine) dom.endingLine.innerHTML = copy.line;
-  if (dom.endingBonus) dom.endingBonus.textContent = copy.bonus;
+  if (dom.endingBonus) {
+    const stats = Story.endingStats({
+      coins: G.coins,
+      medals: medalCount(),
+      sideDone: sideQuestDoneCount()
+    });
+    dom.endingBonus.innerHTML = copy.bonus + '<br><span class="ending-stats">' + stats + '</span>';
+  }
 }
 
 function startEnding() {
@@ -921,6 +1133,7 @@ function startEnding() {
   G.flags.ending = true;
   G.flags.ch2Done = true;
   G.completedAt = Date.now();
+  checkAchievements();
   G.target = null;
   setPrompt(false);
   dom.dialog.classList.add('hidden');
@@ -947,7 +1160,7 @@ function startEnding() {
 
 /* ---------------- targeting & interactions ---------------- */
 function updateTarget() {
-  if (G.scene !== 'play' || G.paused || G.dialog.open || G.fade.active) {
+  if (G.scene !== 'play' || G.paused || G.dialog.open || G.fade.active || G.bookOpen || G.shopOpen) {
     G.target = null;
     setPrompt(false);
     return;
@@ -1028,6 +1241,7 @@ function catchFirefly(f) {
     toast('Kunang-kunang ' + G.fireflies.length + '/' + total + ' mengikuti langkahmu');
   }
   updateHud();
+  checkAchievements();
   queueSave('firefly');
 }
 
@@ -1051,6 +1265,7 @@ function touchMemory(m) {
         toast('Pecahan kenangan ' + memoryCount() + '/3 menyatu');
       }
       updateHud();
+      checkAchievements();
       queueSave('memory');
     }
   });
@@ -1087,8 +1302,28 @@ function pickupItem(item) {
       ? 'Ketiga kristal penjaga berkumpul!'
       : 'Kristal penjaga ' + crystalCount() + '/3');
     openDialog('Kristal', Story.cavePickup[item.id] || []);
+  } else if (item.id.indexOf('coin') === 0) {
+    addCoins(item.value || 1, 'coin');
+  } else if (item.id.indexOf('flower') === 0) {
+    G.flags[item.id] = true;
+    AudioEngine.pickup();
+    const n = flowerCount();
+    toast(n >= 3 ? 'Tiga bunga liar terkumpul' : 'Bunga liar ' + n + '/3');
+    openDialog('Bunga Liar', Story.flowerPickup(n));
+  } else if (item.id.indexOf('mushroom') === 0) {
+    G.flags[item.id] = true;
+    AudioEngine.pickup();
+    const n = mushroomCount();
+    toast(n >= 2 ? 'Dua jamur hutan terkumpul' : 'Jamur hutan ' + n + '/2');
+    openDialog('Jamur', Story.mushroomPickup(n));
+  } else if (item.id === 'oldmap') {
+    G.flags.oldMapFound = true;
+    AudioEngine.sparkle();
+    toast('Peta Perjalanan terbuka di buku catatan');
+    openDialog('Peta Lama', Story.oldMap);
   }
   updateHud();
+  checkAchievements();
   queueSave('item');
 }
 
@@ -1100,38 +1335,81 @@ function talkNpc(npc) {
   else if (npc.id === 'raka') talkRaka(npc);
   else if (npc.id === 'laras') talkLaras(npc);
   else if (npc.id === 'guardian') talkGuardian(npc);
+  else if (npc.id === 'merchant') talkMerchant(npc);
 }
 
 function talkBudi(npc) {
+  if (G.flags.budiDone && !G.flags.sideBudiDone) {
+    openDialog('Pak Budi', Story.sideBudi(storyState()), {
+      onEnd: () => resolveSideBudi()
+    });
+    return;
+  }
   openDialog('Pak Budi', Story.budi(storyState()), {
     onEnd: () => {
-      if (!G.flags.letterTaken || G.flags.budiDone) return;
+      awardHeart('budi', 'talk');
+      if (!G.flags.letterTaken || G.flags.budiDone) {
+        checkAchievements();
+        return;
+      }
       if (hasItem('flour')) {
         removeItem('flour');
         addItem('bread');
         G.flags.budiStarted = true;
         G.flags.budiDone = true;
+        awardHeart('budi', 'quest');
         AudioEngine.success();
         toast('Misi selesai — Roti Hangat didapat');
         updateHud();
+        checkAchievements();
         queueSave('quest-budi');
       } else if (!G.flags.budiStarted) {
         G.flags.budiStarted = true;
         AudioEngine.success();
         toast('Misi baru — Cari Tepung Gandum');
         updateHud();
+        checkAchievements();
         queueSave('quest-budi-start');
       }
     }
   });
 }
 
+function resolveSideBudi() {
+  const f = G.flags;
+  if (!f.sideBudiStarted) {
+    f.sideBudiStarted = true;
+    AudioEngine.success();
+    toast('Misi sampingan — cari 3 bunga liar');
+  } else if (flowerCount() >= 3 && !f.sideBudiDone) {
+    f.sideBudiDone = true;
+    awardHeart('budi', 'side');
+    addCoins(4, 'silent');
+    AudioEngine.success();
+    toast('Bunga untuk Toko selesai — 4 koin');
+  }
+  updateHud();
+  checkAchievements();
+  queueSave('side-budi');
+}
+
 function talkSari(npc) {
+  if (G.flags.sariDone && !G.flags.sideSariDone) {
+    openDialog('Bu Sari', Story.sideSari(storyState()), {
+      onEnd: () => resolveSideSari(npc)
+    });
+    return;
+  }
   openDialog('Bu Sari', Story.sari(storyState()), {
     onEnd: () => {
-      if (G.flags.sariDone || !hasItem('bread')) return;
+      awardHeart('sari', 'talk');
+      if (G.flags.sariDone || !hasItem('bread')) {
+        checkAchievements();
+        return;
+      }
       removeItem('bread');
       G.flags.sariDone = true;
+      awardHeart('sari', 'quest');
       npc.tx = 25;
       npc.ty = 14;
       npc.x = tcx(25);
@@ -1140,27 +1418,77 @@ function talkSari(npc) {
       AudioEngine.success();
       toast('Jalur Hutan Pinggir Desa terbuka!');
       updateHud();
+      checkAchievements();
       queueSave('quest-sari');
     }
   });
 }
 
+function resolveSideSari(npc) {
+  const f = G.flags;
+  if (!f.sideSariStarted) {
+    f.sideSariStarted = true;
+    AudioEngine.success();
+    toast('Misi sampingan — cari 2 jamur hutan');
+  } else if (mushroomCount() >= 2 && !f.sideSariDone) {
+    f.sideSariDone = true;
+    awardHeart('sari', 'side');
+    addCoins(3, 'silent');
+    AudioEngine.success();
+    toast('Ramuan Sore selesai — 3 koin');
+  }
+  updateHud();
+  checkAchievements();
+  queueSave('side-sari');
+}
+
 function talkRaka(npc) {
+  if (G.flags.rakaDone && !G.flags.sideRakaDone) {
+    openDialog('Raka', Story.sideRaka(storyState()), {
+      onEnd: () => resolveSideRaka()
+    });
+    return;
+  }
   openDialog('Raka', Story.raka(storyState()), {
     onEnd: () => {
-      if (G.flags.rakaDone || !hasItem('lantern')) return;
+      awardHeart('raka', 'talk');
+      if (G.flags.rakaDone || !hasItem('lantern')) {
+        checkAchievements();
+        return;
+      }
       removeItem('lantern');
       G.flags.rakaDone = true;
       G.flags.gateOpen = true;
+      awardHeart('raka', 'quest');
       AudioEngine.success();
       toast('Gerbang Utara terbuka — Bukit Menara menunggu');
       updateHud();
+      checkAchievements();
       queueSave('quest-raka');
     }
   });
 }
 
+function resolveSideRaka() {
+  const f = G.flags;
+  if (!f.sideRakaStarted) {
+    f.sideRakaStarted = true;
+    AudioEngine.success();
+    toast('Misi sampingan — cari Peta Lama di bukit');
+  } else if (f.oldMapFound && !f.sideRakaDone) {
+    f.sideRakaDone = true;
+    awardHeart('raka', 'side');
+    addCoins(5, 'silent');
+    AudioEngine.success();
+    toast('Peta Lama selesai — 5 koin');
+  }
+  updateHud();
+  checkAchievements();
+  queueSave('side-raka');
+}
+
 function talkLaras(npc) {
+  awardHeart('laras', 'talk');
   if (!allMemories()) {
     openDialog('Ibu', [
       'Suaranya masih terlalu jauh. Kumpulkan dulu tiga pecahan kenangan di bukit.'
@@ -1175,9 +1503,11 @@ function talkLaras(npc) {
             openDialog('Ibu', Story.towerCave, {
               onEnd: () => {
                 G.flags.ch2Done = true;
+                awardHeart('laras', 'chapter');
                 updateHud();
                 toast('Gua Tersembunyi terbuka di utara bukit');
                 AudioEngine.success();
+                checkAchievements();
                 queueSave('chapter3-start');
               }
             });
@@ -1191,16 +1521,30 @@ function talkLaras(npc) {
     openDialog('Ibu', Story.towerReminder(storyState()));
     return;
   }
+  awardHeart('laras', 'ending');
   openDialog('Narasi', Story.towerFarewell, {
     onEnd: () => startEnding()
   });
 }
 
 function talkGuardian(npc) {
+  awardHeart('guardian', 'talk');
+  if (allCrystals()) awardHeart('guardian', 'crystals');
   openDialog('Penjaga Gua', Story.guardian(storyState()), {
     onEnd: () => {
       updateHud();
+      checkAchievements();
       queueSave('guardian');
+    }
+  });
+}
+
+function talkMerchant(npc) {
+  awardHeart('merchant', 'talk');
+  openDialog('Pedagang Keliling', Story.merchant(storyState()), {
+    onEnd: () => {
+      openShop();
+      queueSave('merchant');
     }
   });
 }
@@ -1226,10 +1570,206 @@ function interactWith(id) {
   }
 }
 
+/* ---------------- journal (quest log) ---------------- */
+function heartBar(n) {
+  let s = '';
+  for (let i = 0; i < 3; i++) s += i < n ? '♥' : '♡';
+  return s;
+}
+
+function mainQuestSteps() {
+  const f = G.flags;
+  return [
+    { group: 'BAB 1 — SURAT YANG MENUNGGU' },
+    { label: 'Baca Surat Tugas di meja rumah', done: !!f.letterTaken },
+    { label: 'Bantu Pak Budi membuat roti', done: !!f.budiDone, active: !!f.budiStarted || !!f.letterTaken },
+    { label: 'Antar Roti Hangat ke Bu Sari', done: !!f.sariDone, active: !!f.budiDone },
+    { label: 'Kembalikan Lentera Tua ke Raka', done: !!f.rakaDone, active: !!f.sariDone },
+    { group: 'BAB 2 — CAHAYA DI BUKIT MENARA' },
+    { label: 'Naiki Bukit Menara lewat Gerbang Utara', done: !!f.ch2Started, active: !!f.rakaDone },
+    { label: 'Sentuh 3 pecahan kenangan', done: allMemories(), active: !!f.ch2Started, progress: memoryCount() + '/3' },
+    { label: 'Temui cahaya Ibu di depan menara', done: !!f.ch2Done, active: allMemories() },
+    { group: 'BAB 3 — KRISTAL PENJAGA' },
+    { label: 'Masuk Gua Tersembunyi', done: !!f.caveEntered, active: !!f.ch2Done },
+    { label: 'Pulihkan 3 Kristal Penjaga', done: allCrystals(), active: !!f.caveEntered, progress: crystalCount() + '/3' },
+    { label: 'Nyalakan menara di puncak', done: !!f.ending, active: allCrystals() }
+  ];
+}
+
+function renderJournal() {
+  const steps = mainQuestSteps();
+  let seenCurrent = false;
+  const mainHtml = steps.map((s) => {
+    if (s.group) return '<li class="jq-group">' + s.group + '</li>';
+    let state;
+    if (s.done) { state = 'done'; }
+    else if (!seenCurrent && s.active !== false) { state = 'current'; seenCurrent = true; }
+    else { state = 'todo'; }
+    const mark = state === 'done' ? '✓' : (state === 'current' ? '▸' : '·');
+    const prog = s.progress ? ' <em>' + s.progress + '</em>' : '';
+    return '<li class="jq ' + state + '"><span class="jq-mark">' + mark + '</span>' +
+      '<span>' + s.label + prog + '</span></li>';
+  }).join('');
+  dom.journalMain.innerHTML = mainHtml;
+
+  const sideHtml = Story.sideQuests.map((q) => {
+    const f = G.flags;
+    const done = !!f[q.done];
+    const started = !!f[q.started];
+    const unlocked = q.id === 'budi' ? f.budiDone
+      : q.id === 'sari' ? f.sariDone
+        : q.id === 'raka' ? f.rakaDone : true;
+    let progress = '';
+    if (q.id === 'budi') progress = flowerCount() + '/3';
+    if (q.id === 'sari') progress = mushroomCount() + '/2';
+    if (q.id === 'raka') progress = f.oldMapFound ? '1/1' : '0/1';
+    let state = done ? 'done' : (started ? 'current' : (unlocked ? 'available' : 'locked'));
+    let mark = done ? '✓' : (started ? '▸' : (unlocked ? '!' : '·'));
+    return '<li class="jq ' + state + '"><span class="jq-mark">' + mark + '</span><span>' +
+      '<b>' + q.name + '</b> · ' + q.giver + (done || started ? ' <em>' + progress + '</em>' : '') +
+      '<br><small>' + q.desc + '</small></span></li>';
+  }).join('');
+  dom.journalSide.innerHTML = sideHtml;
+
+  dom.journalMedals.innerHTML = Story.achievements.map((a) => {
+    const on = !!G.flags[a.flag];
+    return '<div class="medal' + (on ? ' on' : '') + '">' +
+      '<span class="medal-icon">' + (on ? '❖' : '·') + '</span>' +
+      '<b>' + a.name + '</b><small>' + a.desc + '</small></div>';
+  }).join('');
+
+  const heartNames = [
+    ['budi', 'Pak Budi'], ['sari', 'Bu Sari'], ['raka', 'Raka'],
+    ['laras', 'Ibu'], ['guardian', 'Penjaga Gua'], ['merchant', 'Pedagang']
+  ];
+  const hearts = heartNames.map((h) =>
+    '<span class="heart-row">' + h[1] + ' <em>' + heartBar(G.hearts[h[0]] || 0) + '</em></span>'
+  ).join('');
+  dom.journalStats.innerHTML =
+    '<div class="stat-grid">' +
+    '<span>Waktu <b>' + formatDuration(G.playTime) + '</b></span>' +
+    '<span>Koin <b>◈ ' + G.coins + '</b></span>' +
+    '<span>Kunang-kunang <b>' + G.fireflies.length + '/' + fireflyTotal() + '</b></span>' +
+    '<span>Medali <b>' + medalCount() + '/' + Story.achievements.length + '</b></span>' +
+    '<span>Misi sampingan <b>' + sideQuestDoneCount() + '/3</b></span>' +
+    '<span>Peta <b>' + G.visited.length + '/5</b></span>' +
+    '</div><div class="heart-grid">' + hearts + '</div>';
+}
+
+function openJournal() {
+  if (G.scene !== 'play' || G.dialog.open || G.fade.active || G.shopOpen) return;
+  G.bookOpen = true;
+  clearKeys();
+  setPrompt(false);
+  renderJournal();
+  document.body.classList.add('book-open');
+  dom.journalScreen.classList.remove('hidden');
+  AudioEngine.blip();
+}
+
+function closeJournal() {
+  if (!G.bookOpen) return;
+  G.bookOpen = false;
+  dom.journalScreen.classList.add('hidden');
+  document.body.classList.remove('book-open');
+  AudioEngine.blip();
+}
+
+function toggleJournal() {
+  if (G.bookOpen) { closeJournal(); return; }
+  if (G.scene !== 'play' || G.dialog.open || G.fade.active || G.shopOpen) return;
+  if (G.paused) togglePause(false);
+  openJournal();
+}
+
+/* ---------------- shop ---------------- */
+function openShop() {
+  if (G.scene !== 'play') return;
+  G.shopOpen = true;
+  G.flags.shopVisited = true;
+  clearKeys();
+  setPrompt(false);
+  renderShop();
+  document.body.classList.add('shop-open');
+  dom.shopScreen.classList.remove('hidden');
+  AudioEngine.blip();
+}
+
+function closeShop() {
+  if (!G.shopOpen) return;
+  G.shopOpen = false;
+  dom.shopScreen.classList.add('hidden');
+  document.body.classList.remove('shop-open');
+  AudioEngine.blip();
+}
+
+function renderShop() {
+  if (dom.shopCoins) dom.shopCoins.textContent = '◈ ' + G.coins + ' koin';
+  if (dom.shopCopy) {
+    dom.shopCopy.textContent = allUpgrades()
+      ? 'Semua barang sudah menemukan pemiliknya. Terima kasih sudah mampir.'
+      : 'Koin yang kau temukan di jalan bisa ditukar dengan benda yang berguna untuk perjalananmu.';
+  }
+  dom.shopList.innerHTML = '';
+  for (const u of Story.upgrades) {
+    const owned = !!G.flags[u.id];
+    const row = document.createElement('div');
+    row.className = 'shop-row' + (owned ? ' owned' : '');
+
+    const cv = document.createElement('canvas');
+    cv.width = 32;
+    cv.height = 32;
+    const c = cv.getContext('2d');
+    c.imageSmoothingEnabled = false;
+    c.drawImage(Gfx.item(u.icon), 0, 0, 16, 16, 0, 0, 32, 32);
+    row.appendChild(cv);
+
+    const info = document.createElement('div');
+    info.className = 'shop-info';
+    info.innerHTML = '<b>' + u.name + '</b><small>' + u.desc + '</small>';
+    row.appendChild(info);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pixel-btn small' + (owned ? ' ghost' : '');
+    btn.textContent = owned ? 'DIMILIKI' : '◈ ' + u.price;
+    btn.disabled = owned;
+    btn.addEventListener('click', () => buyUpgrade(u.id));
+    row.appendChild(btn);
+
+    dom.shopList.appendChild(row);
+  }
+}
+
+function buyUpgrade(id) {
+  const u = Story.upgrades.find((x) => x.id === id);
+  if (!u) return;
+  if (G.flags[u.id]) {
+    AudioEngine.deny();
+    toast('Barang ini sudah kau miliki');
+    return;
+  }
+  if (G.coins < u.price) {
+    AudioEngine.deny();
+    toast('Koin belum cukup — butuh ◈ ' + u.price);
+    return;
+  }
+  G.coins -= u.price;
+  G.flags[u.id] = true;
+  awardHeart('merchant', 'buy');
+  if (allUpgrades()) awardHeart('merchant', 'all');
+  AudioEngine.success();
+  toast(u.name + ' sekarang menjadi milikmu');
+  updateHud();
+  renderShop();
+  checkAchievements();
+  queueSave('shop');
+}
+
 /* ---------------- update loop ---------------- */
 function update(dt) {
   if (G.scene === 'play') {
-    if (!G.paused) {
+    if (!G.paused && !G.bookOpen && !G.shopOpen) {
       G.playTime += dt;
       updateFade(dt);
       updateDialog(dt);

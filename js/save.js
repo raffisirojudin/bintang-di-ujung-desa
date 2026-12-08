@@ -50,6 +50,10 @@ const SaveSystem = (() => {
       flags: Object.assign({}, G.flags),
       inventory: G.inventory.slice(),
       fireflies: G.fireflies.slice(),
+      coins: G.coins,
+      hearts: Object.assign({}, G.hearts),
+      heartMilestones: G.heartMilestones.slice(),
+      visited: G.visited.slice(),
       playTime: Math.round(G.playTime * 10) / 10,
       dayT: G.dayT,
       completedAt: G.completedAt || 0,
@@ -95,12 +99,20 @@ const SaveSystem = (() => {
     const questDone = (f.budiDone ? 1 : 0) + (f.sariDone ? 1 : 0) + (f.rakaDone ? 1 : 0);
     const memories = (f.memory1 ? 1 : 0) + (f.memory2 ? 1 : 0) + (f.memory3 ? 1 : 0);
     const crystals = (f.crystal1 ? 1 : 0) + (f.crystal2 ? 1 : 0) + (f.crystal3 ? 1 : 0);
+    const medals = (f.medalFirstStep ? 1 : 0) + (f.medalHelper ? 1 : 0) +
+      (f.medalLight ? 1 : 0) + (f.medalExplorer ? 1 : 0) +
+      (f.medalMemory ? 1 : 0) + (f.medalCrystal ? 1 : 0) +
+      (f.medalFriend ? 1 : 0) + (f.medalRich ? 1 : 0) + (f.medalHome ? 1 : 0);
+    const sideDone = (f.sideBudiDone ? 1 : 0) + (f.sideSariDone ? 1 : 0) + (f.sideRakaDone ? 1 : 0);
     const chapter = (f.caveEntered || f.ch2Done) ? 3 : (f.ch2Started ? 2 : 1);
     return {
       savedAt: data.savedAt || 0,
       questDone,
       memories,
       crystals,
+      medals,
+      sideDone,
+      coins: Math.max(0, Number(data.coins) || 0),
       chapter,
       fireflies: Array.isArray(data.fireflies) ? data.fireflies.length : 0,
       playTime: data.playTime || 0,
@@ -137,6 +149,22 @@ const SaveSystem = (() => {
     (Array.isArray(data.fireflies) ? data.fireflies : []).forEach((id) => {
       if (allFireflies.has(id) && !G.fireflies.includes(id)) G.fireflies.push(id);
     });
+
+    G.coins = clamp(Math.floor(Number(data.coins) || 0), 0, 99999);
+    G.hearts = defaultHearts();
+    if (data.hearts && typeof data.hearts === 'object') {
+      Object.keys(G.hearts).forEach((k) => {
+        const v = Number(data.hearts[k]);
+        if (Number.isFinite(v)) G.hearts[k] = clamp(Math.floor(v), 0, 3);
+      });
+    }
+    G.heartMilestones = (Array.isArray(data.heartMilestones) ? data.heartMilestones : [])
+      .filter((x) => typeof x === 'string').slice(0, 80);
+    G.visited = ['home'];
+    (Array.isArray(data.visited) ? data.visited : []).forEach((id) => {
+      if (G.maps[id] && !G.visited.includes(id)) G.visited.push(id);
+    });
+    if (G.maps[data.mapId] && !G.visited.includes(data.mapId)) G.visited.push(data.mapId);
 
     Object.keys(data.maps).forEach((id) => {
       const map = G.maps[id];
@@ -196,6 +224,7 @@ const SaveSystem = (() => {
     G.lastSaveAt = data.savedAt || Date.now();
     G.scene = data.scene === 'ending' ? 'ending' : 'play';
 
+    checkAchievements(true);
     updateHud();
     return data;
   }

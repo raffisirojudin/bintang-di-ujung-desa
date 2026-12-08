@@ -208,6 +208,23 @@ const AudioEngine = (() => {
     tone(783.99, t + 0.09, 0.32, 'sine', 0.03, sfxBus, 0.01);
   }
 
+  function coin() {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    tone(1046.5, t, 0.08, 'square', 0.03, sfxBus, 0.003);
+    tone(1567.98, t + 0.06, 0.16, 'square', 0.024, sfxBus, 0.003);
+    tone(2093.0, t + 0.13, 0.2, 'sine', 0.02, sfxBus, 0.004);
+  }
+
+  function fanfare() {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => {
+      tone(f, t + i * 0.07, 0.4, 'triangle', 0.055, sfxBus, 0.008);
+    });
+    tone(1567.98, t + 0.38, 0.7, 'sine', 0.035, sfxBus, 0.02);
+  }
+
   return {
     init,
     playMusic,
@@ -221,6 +238,8 @@ const AudioEngine = (() => {
     deny,
     door,
     sparkle,
-    saveChime
+    saveChime,
+    coin,
+    fanfare
   };
 })();

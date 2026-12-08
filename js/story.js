@@ -14,7 +14,14 @@ const Story = (() => {
     lantern: { name: 'Lentera Tua' },
     crystal1: { name: 'Kristal Biru' },
     crystal2: { name: 'Kristal Hijau' },
-    crystal3: { name: 'Kristal Merah' }
+    crystal3: { name: 'Kristal Merah' },
+    coin: { name: 'Koin' },
+    flower: { name: 'Bunga Liar' },
+    mushroom: { name: 'Jamur Hutan' },
+    oldmap: { name: 'Peta Lama' },
+    boot: { name: 'Sepatu Ringan' },
+    silverlantern: { name: 'Lentera Perak' },
+    charm: { name: 'Jimat Bintang' }
   };
 
   const nameStyles = {
@@ -35,7 +42,12 @@ const Story = (() => {
     'Kasur': { bg: 'linear-gradient(180deg,#d9c6e8,#ad94c4)', fg: '#241a2e' },
     'Kunang-kunang': { bg: 'linear-gradient(180deg,#ffe7a0,#d8a94e)', fg: '#2a1d08' },
     'Penjaga Gua': { bg: 'linear-gradient(180deg,#a6c4b0,#6f9480)', fg: '#121e18' },
-    'Kristal': { bg: 'linear-gradient(180deg,#bfe3ff,#7aaed6)', fg: '#101f2a' }
+    'Kristal': { bg: 'linear-gradient(180deg,#bfe3ff,#7aaed6)', fg: '#101f2a' },
+    'Pedagang Keliling': { bg: 'linear-gradient(180deg,#e8c98a,#bd8f52)', fg: '#241708' },
+    'Peta Lama': { bg: 'linear-gradient(180deg,#e4d3ac,#bda26f)', fg: '#241a0e' },
+    'Bunga Liar': { bg: 'linear-gradient(180deg,#f3c6dd,#cf87a9)', fg: '#2b1320' },
+    'Jamur': { bg: 'linear-gradient(180deg,#e0c9a4,#b99768)', fg: '#271c10' },
+    'Buku Perjalanan': { bg: 'linear-gradient(180deg,#d9c6e8,#ad94c4)', fg: '#241a2e' }
   };
 
   /* ---------------- Chapter 1 ---------------- */
@@ -345,6 +357,193 @@ const Story = (() => {
     ];
   }
 
+  /* ---------------- Side quests ---------------- */
+  function sideBudi(s) {
+    if (!s.flags.sideBudiStarted) {
+      return [
+        'Kau sudah menolongku, tapi meja tokoku masih terasa kosong.',
+        'Di desa, hutan, dan bukit tumbuh bunga liar yang hanya mekar menjelang sore.',
+        'Bawakan tiga bunga liar. Aku ingin toko ini terasa seperti rumah lagi — seperti saat ibumu masih datang membeli roti.'
+      ];
+    }
+    if (s.flowerCount >= 3) {
+      return [
+        'Tiga bunga liar! Wanginya... ah, seperti dapur ibumu dulu.',
+        'Taruh di meja itu. Sekarang toko ini punya alasan untuk tetap buka.',
+        'Ini upahmu. Dan ingat: meja ini selalu punya kursi untukmu.'
+      ];
+    }
+    return [
+      'Bunga liar ' + s.flowerCount + ' dari 3 sudah di tanganmu.',
+      'Yang terakhir biasanya bersembunyi di dekat puncak bukit, tempat angin lebih dingin.',
+      'Tidak perlu buru-buru. Bunga tidak suka dipetik dengan tergesa.'
+    ];
+  }
+
+  function sideSari(s) {
+    if (!s.flags.sideSariStarted) {
+      return [
+        'Jalur hutan sudah terbuka, tapi ramuan soreku belum lengkap.',
+        'Aku butuh dua jamur hutan untuk obat pegal para penjaga gerbang.',
+        'Jamur itu tumbuh di tempat lembap: dekat kolam hutan dan di balik batu bukit. Bawakan, ya.'
+      ];
+    }
+    if (s.mushroomCount >= 2) {
+      return [
+        'Dua jamur hutan, masih basah oleh embun. Sempurna.',
+        'Ramuan ini akan menghangatkan punggung Raka yang sering kedinginan di gerbang.',
+        'Ambil ini. Sedikit koin, dan satu hati yang berterima kasih.'
+      ];
+    }
+    return [
+      'Jamur hutan ' + s.mushroomCount + ' dari 2. Yang satunya lagi menunggu di tempat yang lembap.',
+      'Kalau kau melihat kunang-kunang berkerumun rendah, biasanya di bawahnya ada jamur.'
+    ];
+  }
+
+  function sideRaka(s) {
+    if (!s.flags.sideRakaStarted) {
+      return [
+        'Kau membuka gerbang, tapi aku masih menyimpan satu rahasia.',
+        'Dulu ibumu menggambar peta jalan lama menuju menara. Aku menyembunyikannya di halaman menara agar tidak hilang.',
+        'Cari Peta Lama itu. Kalau kau menemukannya, jalan desa ini tidak akan pernah terasa asing lagi.'
+      ];
+    }
+    if (s.flags.oldMapFound) {
+      return [
+        'Itu dia. Goresan tangan ibumu masih sama — jalur yang tidak pernah ia lewati dua kali.',
+        'Simpan peta itu. Mulai sekarang, kau bisa membaca jalan desa kapan pun kau mau.',
+        'Ini upahmu. Dan Raka berutang padamu satu malam jaga gerbang.'
+      ];
+    }
+    return [
+      'Peta Lama itu ada di halaman menara, di antara batu-batu tua.',
+      'Ibumu bilang, peta bukan untuk menunjukkan tempat, melainkan mengingatkan dari mana kau berasal.'
+    ];
+  }
+
+  const oldMap = [
+    'Selembar peta lusuh terlipat di antara batu. Garis-garisnya digambar tangan, tintanya sudah memudar.',
+    'Kau mengenali tulisan di sudut: "Jalan pulang tidak pernah lurus. Itu sebabnya aku menggambarnya."',
+    'Sejak sekarang, Peta Perjalanan terbuka di buku catatanmu.'
+  ];
+
+  function flowerPickup(n) {
+    return [
+      n >= 3
+        ? 'Tiga bunga liar terkumpul. Wanginya mengingatkan pada meja kayu di toko Pak Budi.'
+        : 'Bunga liar ' + n + ' dari 3. Kelopaknya masih hangat oleh matahari sore.',
+      n >= 3 ? 'Bawalah kembali kepada Pak Budi.' : 'Masih ada bunga lain di desa, hutan, dan bukit.'
+    ];
+  }
+
+  function mushroomPickup(n) {
+    return [
+      'Jamur hutan, tebal dan berbau tanah basah.',
+      n >= 2
+        ? 'Dua jamur sudah cukup untuk ramuan Bu Sari.'
+        : 'Jamur hutan ' + n + ' dari 2. Satu lagi menunggu di tempat lembap.'
+    ];
+  }
+
+  /* ---------------- Shop & upgrades ---------------- */
+  const upgrades = [
+    {
+      id: 'upgSpeed',
+      name: 'Sepatu Ringan',
+      icon: 'boot',
+      price: 8,
+      desc: 'Langkahmu 18% lebih cepat, ke mana pun kau pergi.'
+    },
+    {
+      id: 'upgLantern',
+      name: 'Lentera Perak',
+      icon: 'silverlantern',
+      price: 6,
+      desc: 'Cahaya terang di hutan dan gua, bahkan tanpa lentera tua.'
+    },
+    {
+      id: 'upgCharm',
+      name: 'Jimat Bintang',
+      icon: 'charm',
+      price: 10,
+      desc: 'Tiga kunang-kunang kecil selalu mengitarimu.'
+    }
+  ];
+
+  function merchant(s) {
+    const all = s.flags.upgSpeed && s.flags.upgLantern && s.flags.upgCharm;
+    if (all) {
+      return [
+        'Barangku habis — atau lebih tepatnya, sudah menemukan pemilik yang tepat.',
+        'Kalau kau mau, aku bisa duduk di sini sebentar dan mendengarkan cerita menara.',
+        'Pedagang keliling tidak butuh banyak. Cukup jalan, koin, dan cerita yang bagus.'
+      ];
+    }
+    if (!s.flags.shopVisited) {
+      return [
+        'Halo, kurir! Aku pedagang keliling. Barangku tidak banyak, tapi tahan lama.',
+        'Koin yang kau temukan di jalan bisa ditukar dengan tiga benda berguna.',
+        'Lihat-lihat dulu. Tidak ada yang memaksa, kecuali perutku yang lapar.'
+      ];
+    }
+    if (s.coins < 4) {
+      return [
+        'Koinmu masih sedikit, tapi jangan malu. Jalan masih panjang.',
+        'Kunang-kunang dan sudut desa menyimpan koin bagi yang mau menunduk.'
+      ];
+    }
+    return [
+      'Kembali lagi? Bagus. Barang yang baik menunggu pemilik yang sabar.',
+      'Pilih yang kau butuhkan. Aku akan menjaga sisanya sampai kau kembali.'
+    ];
+  }
+
+  /* ---------------- Medals ---------------- */
+  const achievements = [
+    { id: 'firstStep', flag: 'medalFirstStep', name: 'Langkah Pertama', desc: 'Baca Surat Tugas di rumah.' },
+    { id: 'helper', flag: 'medalHelper', name: 'Tangan Penolong', desc: 'Selesaikan tiga misi warga desa.' },
+    { id: 'lightkeeper', flag: 'medalLight', name: 'Penjaga Cahaya', desc: 'Kumpulkan semua kunang-kunang.' },
+    { id: 'explorer', flag: 'medalExplorer', name: 'Penjelajah', desc: 'Kunjungi kelima peta desa.' },
+    { id: 'memory', flag: 'medalMemory', name: 'Pendengar Kenangan', desc: 'Sentuh tiga pecahan kenangan.' },
+    { id: 'crystal', flag: 'medalCrystal', name: 'Penjaga Kristal', desc: 'Pulihkan tiga kristal penjaga.' },
+    { id: 'friend', flag: 'medalFriend', name: 'Sahabat Desa', desc: 'Selesaikan semua misi sampingan.' },
+    { id: 'rich', flag: 'medalRich', name: 'Kantong Berkilau', desc: 'Kumpulkan dua puluh koin.' },
+    { id: 'home', flag: 'medalHome', name: 'Pulang', desc: 'Nyalakan menara di puncak bukit.' }
+  ];
+
+  const sideQuests = [
+    {
+      id: 'budi',
+      name: 'Bunga untuk Toko',
+      giver: 'Pak Budi',
+      desc: 'Bawakan tiga bunga liar untuk meja toko roti.',
+      started: 'sideBudiStarted',
+      done: 'sideBudiDone'
+    },
+    {
+      id: 'sari',
+      name: 'Ramuan Sore',
+      giver: 'Bu Sari',
+      desc: 'Cari dua jamur hutan untuk ramuan pegal para penjaga.',
+      started: 'sideSariStarted',
+      done: 'sideSariDone'
+    },
+    {
+      id: 'raka',
+      name: 'Peta Lama',
+      giver: 'Raka',
+      desc: 'Temukan Peta Lama di halaman menara.',
+      started: 'sideRakaStarted',
+      done: 'sideRakaDone'
+    }
+  ];
+
+  function endingStats(s) {
+    return '◈ ' + s.coins + ' koin · ❖ ' + s.medals + '/9 medali · ♥ ' +
+      s.sideDone + '/3 misi sampingan';
+  }
+
   function ending(s) {
     const all = s.fireflies >= s.fireflyTotal;
     if (all) {
@@ -391,6 +590,17 @@ const Story = (() => {
     cavePickup,
     guardian,
     towerReminder,
+    sideBudi,
+    sideSari,
+    sideRaka,
+    oldMap,
+    flowerPickup,
+    mushroomPickup,
+    upgrades,
+    merchant,
+    achievements,
+    sideQuests,
+    endingStats,
     towerFarewell,
     ending
   };

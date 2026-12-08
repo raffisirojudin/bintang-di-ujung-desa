@@ -1,5 +1,5 @@
 /* ============================================================
-   World — three hand-built maps: rumah, desa, hutan.
+   World — five hand-built maps: rumah, desa, hutan, bukit, gua.
    Tile chars:
      g grass   d dirt path   s stone   w water   b bridge
      . wood floor   # interior wall   r roof   h house wall
@@ -87,7 +87,8 @@ const World = (() => {
       ],
       npcs: [],
       items: [
-        { id: 'letter', icon: 'letter', x: 144, y: 42, label: 'Baca surat' }
+        { id: 'letter', icon: 'letter', x: 144, y: 42, label: 'Baca surat' },
+        { id: 'coin-home', icon: 'coin', value: 2, x: tcx(9), y: tcy(7), label: 'Ambil koin' }
       ],
       fireflies: [
         { id: 'home-kunang', x: tcx(6), y: tcy(6) }
@@ -205,10 +206,16 @@ const World = (() => {
       npcs: [
         { id: 'budi', name: 'Pak Budi', x: tcx(6), y: tcy(9), tx: 6, ty: 9, dir: 'down', phase: 0.3 },
         { id: 'sari', name: 'Bu Sari', x: tcx(26), y: tcy(13), tx: 26, ty: 13, dir: 'left', phase: 1.4 },
-        { id: 'raka', name: 'Raka', x: tcx(13), y: tcy(3), tx: 13, ty: 3, dir: 'down', phase: 2.1 }
+        { id: 'raka', name: 'Raka', x: tcx(13), y: tcy(3), tx: 13, ty: 3, dir: 'down', phase: 2.1 },
+        { id: 'merchant', name: 'Pedagang Keliling', x: tcx(18), y: tcy(10), tx: 18, ty: 10, dir: 'left', phase: 0.9 }
       ],
       items: [
-        { id: 'flour', icon: 'flour', x: 200, y: 200, label: 'Ambil tepung', requires: 'budiStarted' }
+        { id: 'flour', icon: 'flour', x: 200, y: 200, label: 'Ambil tepung', requires: 'budiStarted' },
+        { id: 'coin-village-1', icon: 'coin', value: 2, x: tcx(12), y: tcy(10), label: 'Ambil koin' },
+        { id: 'coin-village-2', icon: 'coin', value: 1, x: tcx(17), y: tcy(10), label: 'Ambil koin' },
+        { id: 'coin-village-3', icon: 'coin', value: 1, x: tcx(12), y: tcy(15), label: 'Ambil koin' },
+        { id: 'coin-village-4', icon: 'coin', value: 1, x: tcx(24), y: tcy(15), label: 'Ambil koin' },
+        { id: 'flower1', icon: 'flower', x: tcx(24), y: tcy(10), label: 'Ambil bunga liar', requires: 'sideBudiStarted' }
       ],
       fireflies: [
         { id: 'village-well', x: tcx(15), y: tcy(8) },
@@ -310,7 +317,11 @@ const World = (() => {
       ],
       npcs: [],
       items: [
-        { id: 'lantern', icon: 'lantern', x: tcx(21), y: 6 * TILE + 6, label: 'Ambil lentera' }
+        { id: 'lantern', icon: 'lantern', x: tcx(21), y: 6 * TILE + 6, label: 'Ambil lentera' },
+        { id: 'coin-forest-1', icon: 'coin', value: 1, x: tcx(9), y: tcy(6), label: 'Ambil koin' },
+        { id: 'coin-forest-2', icon: 'coin', value: 2, x: tcx(20), y: tcy(3), label: 'Ambil koin' },
+        { id: 'flower2', icon: 'flower', x: tcx(17), y: tcy(7), label: 'Ambil bunga liar', requires: 'sideBudiStarted' },
+        { id: 'mushroom1', icon: 'mushroom', x: tcx(7), y: tcy(9), label: 'Ambil jamur hutan', requires: 'sideSariStarted' }
       ],
       fireflies: [
         { id: 'forest-pond', x: tcx(10), y: tcy(10) },
@@ -422,7 +433,14 @@ const World = (() => {
       npcs: [
         { id: 'laras', name: 'Cahaya Ibu', x: tcx(19), y: tcy(5), tx: 19, ty: 5, dir: 'left', phase: 2.4, hidden: true }
       ],
-      items: [],
+      items: [
+        { id: 'coin-hill-1', icon: 'coin', value: 2, x: tcx(8), y: tcy(15), label: 'Ambil koin' },
+        { id: 'coin-hill-2', icon: 'coin', value: 1, x: tcx(20), y: tcy(9), label: 'Ambil koin' },
+        { id: 'coin-hill-3', icon: 'coin', value: 2, x: tcx(13), y: tcy(3), label: 'Ambil koin' },
+        { id: 'flower3', icon: 'flower', x: tcx(11), y: tcy(13), label: 'Ambil bunga liar', requires: 'sideBudiStarted' },
+        { id: 'mushroom2', icon: 'mushroom', x: tcx(6), y: tcy(16), label: 'Ambil jamur hutan', requires: 'sideSariStarted' },
+        { id: 'oldmap', icon: 'oldmap', x: tcx(11), y: tcy(4), label: 'Ambil peta lama', requires: 'sideRakaStarted' }
+      ],
       fireflies: [],
       memories: [
         { id: 'memory-beginning', flag: 'memory1', x: tcx(6), y: tcy(17) },
