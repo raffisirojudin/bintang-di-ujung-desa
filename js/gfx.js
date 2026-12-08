@@ -724,6 +724,15 @@ const Gfx = (() => {
       shirt: '#e2e8f4', shirtD: '#bcc7dc',
       accent: '#a8cdef', accentD: '#7fa5c9',
       pants: '#93a7c2', shoe: '#5d6f87'
+    },
+    guardian: {
+      kind: 'guardian',
+      skin: '#d9c6a8', skinD: '#bda985',
+      hair: '#d8d3c2', hairL: '#f0ecdc',
+      eye: '#253028',
+      shirt: '#5f7f5f', shirtD: '#4a644a',
+      accent: '#9cc784', accentD: '#72955f',
+      pants: '#4a5a4a', shoe: '#38463a'
     }
   };
 
@@ -958,6 +967,21 @@ const Gfx = (() => {
       p.px(7, 9, '#e06a59');
       p.px(10, 7, '#b9ac92', 3, 1);
       p.px(10, 9, '#b9ac92', 2, 1);
+    } else if (id.indexOf('crystal') === 0) {
+      const col = id === 'crystal2' ? '#8fe0a0'
+        : id === 'crystal3' ? '#ff9a8a' : '#7fb8ff';
+      const light = id === 'crystal2' ? '#d6ffe0'
+        : id === 'crystal3' ? '#ffd6cc' : '#d6ebff';
+      const dark = id === 'crystal2' ? '#4f9a62'
+        : id === 'crystal3' ? '#b85a4a' : '#4f7fb8';
+      p.px(7, 2, light, 2, 2);
+      p.px(5, 4, col, 6, 5);
+      p.px(6, 9, col, 4, 3);
+      p.px(7, 12, dark, 2, 2);
+      p.px(5, 5, light, 2, 3);
+      p.px(9, 4, dark, 2, 4);
+      p.px(6, 9, dark, 1, 2);
+      p.px(8, 3, '#ffffff', 1, 1);
     } else if (id === 'flour') {
       p.px(3, 4, '#e3cfa4', 10, 11);
       p.px(3, 4, '#f0dfba', 10, 1);

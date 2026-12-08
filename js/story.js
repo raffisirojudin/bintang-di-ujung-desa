@@ -11,7 +11,10 @@ const Story = (() => {
     letter: { name: 'Surat Tugas' },
     flour: { name: 'Tepung Gandum' },
     bread: { name: 'Roti Hangat' },
-    lantern: { name: 'Lentera Tua' }
+    lantern: { name: 'Lentera Tua' },
+    crystal1: { name: 'Kristal Biru' },
+    crystal2: { name: 'Kristal Hijau' },
+    crystal3: { name: 'Kristal Merah' }
   };
 
   const nameStyles = {
@@ -30,7 +33,9 @@ const Story = (() => {
     'Papan Hutan': { bg: 'linear-gradient(180deg,#c9d8a6,#93ad74)', fg: '#1c2416' },
     'Papan Bukit': { bg: 'linear-gradient(180deg,#c9d8e8,#8fa6b8)', fg: '#171f28' },
     'Kasur': { bg: 'linear-gradient(180deg,#d9c6e8,#ad94c4)', fg: '#241a2e' },
-    'Kunang-kunang': { bg: 'linear-gradient(180deg,#ffe7a0,#d8a94e)', fg: '#2a1d08' }
+    'Kunang-kunang': { bg: 'linear-gradient(180deg,#ffe7a0,#d8a94e)', fg: '#2a1d08' },
+    'Penjaga Gua': { bg: 'linear-gradient(180deg,#a6c4b0,#6f9480)', fg: '#121e18' },
+    'Kristal': { bg: 'linear-gradient(180deg,#bfe3ff,#7aaed6)', fg: '#101f2a' }
   };
 
   /* ---------------- Chapter 1 ---------------- */
@@ -274,6 +279,72 @@ const Story = (() => {
     'Di kejauhan, jendela-jendela desa mulai menyala satu per satu.'
   ];
 
+  /* ---------------- Chapter 3 ---------------- */
+  const towerCave = [
+    'Ibu menunjuk ke celah batu di balik menara. "Tiga kristal penjaga masih tertidur di gua bawah bukit."',
+    '"Mereka menyimpan cahaya yang kupinjam pada malam badai. Bawa ketiganya kembali, dan menara akan menyala penuh."',
+    'Saat kau berbalik, suara ibu terdengar lagi: "Aku menunggumu di puncak, anakku."'
+  ];
+
+  const chapter3Intro = [
+    'Celah batu di balik menara membuka jalan turun ke gua tua. Udara berbau tanah dan batu basah.',
+    'Di dinding gua, tiga ukiran bintang berkedip samar — masing-masing menunjuk ke satu kristal penjaga.',
+    'Penjaga Gua membuka mata. "Aku sudah lama menunggu penjaga menara berikutnya."'
+  ];
+
+  const cavePickup = {
+    crystal1: [
+      'Kristal Biru berdenyut seperti jantung kecil. Di permukaannya, kau melihat pantulan langit malam.',
+      'Satu dari tiga cahaya yang dipinjam ibumu dari menara.'
+    ],
+    crystal2: [
+      'Kristal Hijau terasa hangat di telapak tanganmu. Rumput di sekitarnya tumbuh lebih tinggi.',
+      'Dua dari tiga cahaya telah kembali.'
+    ],
+    crystal3: [
+      'Kristal Merah menyala terang, lalu meredup. Ketiga kristal kini berdenyut seirama.',
+      'Kau merasakan jalan pulang ke menara terbuka di dadamu.'
+    ]
+  };
+
+  function guardian(s) {
+    const got = (s.flags.crystal1 ? 1 : 0) + (s.flags.crystal2 ? 1 : 0) + (s.flags.crystal3 ? 1 : 0);
+    if (got >= 3) {
+      return [
+        'Ketiga kristal telah kembali. Gua ini tidak lagi menyimpan apa pun selain kenangan.',
+        'Naiklah ke puncak. Cahaya ibu menunggumu untuk menyalakan menara.',
+        'Dan anak muda — penjaga sejati bukan yang paling kuat, melainkan yang memilih kembali.'
+      ];
+    }
+    if (got > 0) {
+      return [
+        'Kau sudah menemukan ' + got + ' dari 3 kristal penjaga.',
+        'Dengarkan dinding gua. Kristal yang tersisa berdenyut paling pelan, seperti menahan napas.',
+        'Jangan terburu-buru. Gua ini menghargai langkah yang tenang.'
+      ];
+    }
+    return [
+      'Aku Penjaga Gua. Dahulu aku menjaga lentera yang kini kau bawa.',
+      'Tiga kristal penjaga tersembunyi di gua ini. Tanpa mereka, menara hanya akan menyala separuh.',
+      'Cari Kristal Biru, Hijau, dan Merah. Bawa semuanya kepada cahaya ibu di puncak.'
+    ];
+  }
+
+  function towerReminder(s) {
+    const got = (s.flags.crystal1 ? 1 : 0) + (s.flags.crystal2 ? 1 : 0) + (s.flags.crystal3 ? 1 : 0);
+    if (got >= 3) {
+      return [
+        'Ketiga kristal berdenyut di tasmu. Menara siap menerima cahayanya.',
+        'Letakkan kristal di lentera, dan bantu aku menyalakan langit.'
+      ];
+    }
+    return [
+      'Celah batu di utara bukit menuju Gua Tersembunyi.',
+      'Cari ' + (3 - got) + ' kristal penjaga lagi, lalu kembali kepadaku.',
+      'Jangan takut pada gua. Ia hanya gelap karena menunggu cahaya.'
+    ];
+  }
+
   function ending(s) {
     const all = s.fireflies >= s.fireflyTotal;
     if (all) {
@@ -315,6 +386,11 @@ const Story = (() => {
     memories,
     towerIntro,
     towerWords,
+    towerCave,
+    chapter3Intro,
+    cavePickup,
+    guardian,
+    towerReminder,
     towerFarewell,
     ending
   };

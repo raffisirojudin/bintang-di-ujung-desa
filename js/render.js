@@ -107,6 +107,9 @@ function renderWorld(t) {
   } else if (map.ambient === 'hill') {
     ctx.fillStyle = 'rgba(86,72,132,0.14)';
     ctx.fillRect(0, 0, VW, VH);
+  } else if (map.ambient === 'cave') {
+    ctx.fillStyle = 'rgba(30,30,50,0.12)';
+    ctx.fillRect(0, 0, VW, VH);
   } else {
     ctx.fillStyle = 'rgba(255,198,120,0.025)';
     ctx.fillRect(0, 0, VW, VH);
@@ -244,6 +247,16 @@ function drawItems(cam, t) {
         Math.round(item.x - 26 - cam.x), Math.round(item.y - 12 - 26 - cam.y));
       ctx.restore();
     }
+    if (item.icon.indexOf('crystal') === 0) {
+      const rgb = item.icon === 'crystal2' ? '150,235,170'
+        : item.icon === 'crystal3' ? '255,160,140' : '130,190,255';
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.5 + 0.18 * Math.sin(t * 2.4 + i);
+      ctx.drawImage(Gfx.glow(rgb, 22),
+        Math.round(item.x - 22 - cam.x), Math.round(item.y - 14 - 22 - cam.y));
+      ctx.restore();
+    }
 
     ctx.drawImage(Gfx.item(item.icon), sx, sy);
 
@@ -357,6 +370,9 @@ function drawAmbient(cam, t) {
   } else if (mapId === 'hill') {
     count = 24;
     color = '190,226,255';
+  } else if (mapId === 'cave') {
+    count = 18;
+    color = '150,196,255';
   }
   for (let i = 0; i < count; i++) {
     const baseX = hashN(i + 1, 31) * 360;

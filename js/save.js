@@ -94,11 +94,14 @@ const SaveSystem = (() => {
     const f = data.flags || {};
     const questDone = (f.budiDone ? 1 : 0) + (f.sariDone ? 1 : 0) + (f.rakaDone ? 1 : 0);
     const memories = (f.memory1 ? 1 : 0) + (f.memory2 ? 1 : 0) + (f.memory3 ? 1 : 0);
+    const crystals = (f.crystal1 ? 1 : 0) + (f.crystal2 ? 1 : 0) + (f.crystal3 ? 1 : 0);
+    const chapter = (f.caveEntered || f.ch2Done) ? 3 : (f.ch2Started ? 2 : 1);
     return {
       savedAt: data.savedAt || 0,
       questDone,
       memories,
-      chapter: f.ch2Started ? 2 : 1,
+      crystals,
+      chapter,
       fireflies: Array.isArray(data.fireflies) ? data.fireflies.length : 0,
       playTime: data.playTime || 0,
       mapId: data.mapId,
@@ -163,6 +166,10 @@ const SaveSystem = (() => {
     const echo = G.maps.hill && G.maps.hill.npcs.find((n) => n.id === 'laras');
     if (echo) {
       echo.hidden = !(G.flags.memory1 && G.flags.memory2 && G.flags.memory3);
+    }
+    const guardian = G.maps.cave && G.maps.cave.npcs.find((n) => n.id === 'guardian');
+    if (guardian) {
+      guardian.hidden = !G.flags.caveEntered;
     }
 
     G.mapId = data.mapId;

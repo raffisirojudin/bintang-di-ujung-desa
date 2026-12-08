@@ -137,6 +137,12 @@ function defaultFlags() {
     memory2: false,
     memory3: false,
     ch2Done: false,
+    // Chapter 3 (Cave) flags
+    caveEntered: false,
+    crystal1: false,
+    crystal2: false,
+    crystal3: false,
+    finalDone: false,
     ending: false
   };
 }
@@ -148,6 +154,15 @@ function memoryCount() {
 
 function allMemories() {
   return memoryCount() >= 3;
+}
+
+function crystalCount() {
+  const f = G.flags;
+  return (f.crystal1 ? 1 : 0) + (f.crystal2 ? 1 : 0) + (f.crystal3 ? 1 : 0);
+}
+
+function allCrystals() {
+  return crystalCount() >= 3;
 }
 
 function storyState() {
@@ -284,6 +299,12 @@ function objectiveText() {
     if (hasItem('lantern')) return 'Kembalikan Lentera Tua ke Raka di gerbang utara.';
     return 'Cari Lentera Tua di Hutan Pinggir Desa.';
   }
+  if (f.ch2Done || G.mapId === 'cave') {
+    if (!allCrystals()) {
+      return 'Cari Kristal Penjaga di Gua Tersembunyi (' + crystalCount() + '/3).';
+    }
+    return 'Bawa ketiga kristal ke cahaya ibu di puncak menara.';
+  }
   if (f.ch2Started || G.mapId === 'hill') {
     if (!allMemories()) {
       return 'Kumpulkan pecahan kenangan di Bukit Menara (' + memoryCount() + '/3).';
@@ -298,12 +319,17 @@ function objectiveText() {
 
 function updateHud() {
   const f = G.flags;
-  const chapter2 = f.ch2Started || G.mapId === 'hill';
+  const chapter3 = f.caveEntered || G.mapId === 'cave' || f.ch2Done;
+  const chapter2 = !chapter3 && (f.ch2Started || G.mapId === 'hill');
   const done = (f.budiDone ? 1 : 0) + (f.sariDone ? 1 : 0) + (f.rakaDone ? 1 : 0);
   recomputeDayT();
-  if (dom.chapterTag) dom.chapterTag.textContent = chapter2 ? 'BAB 2' : 'BAB 1';
+  if (dom.chapterTag) {
+    dom.chapterTag.textContent = chapter3 ? 'BAB 3' : (chapter2 ? 'BAB 2' : 'BAB 1');
+  }
   if (dom.questCount) {
-    dom.questCount.textContent = chapter2 ? memoryCount() + '/3' : done + '/3';
+    if (chapter3) dom.questCount.textContent = crystalCount() + '/3';
+    else if (chapter2) dom.questCount.textContent = memoryCount() + '/3';
+    else dom.questCount.textContent = done + '/3';
   }
   if (dom.questText) dom.questText.textContent = objectiveText();
   if (dom.fireflyCount) {
@@ -414,9 +440,11 @@ function refreshTitleSave() {
   dom.startBtn.textContent = 'MULAI BARU';
   dom.startBtn.classList.add('secondary');
   dom.saveNote.classList.remove('hidden');
-  const progress = info.chapter === 2
-    ? info.memories + '/3 kenangan'
-    : info.questDone + '/3 misi';
+  const progress = info.chapter === 3
+    ? info.crystals + '/3 kristal'
+    : info.chapter === 2
+      ? info.memories + '/3 kenangan'
+      : info.questDone + '/3 misi';
   dom.saveNote.innerHTML = 'Progres tersimpan · <strong>' + progress + '</strong> · ' +
     '<strong>' + info.fireflies + '/6</strong> kunang-kunang · ' + formatDuration(info.playTime);
 }
@@ -818,6 +846,23 @@ function enterMap(id, spawn) {
       }
     });
   }
+
+  if (id === 'cave') {
+    const guardian = G.maps.cave.npcs.find((n) => n.id === 'guardian');
+    if (guardian) guardian.hidden = false;
+    if (!G.flags.caveEntered) {
+      G.flags.caveEntered = true;
+      updateHud();
+      openDialog('Narasi', Story.chapter3Intro, {
+        onEnd: () => {
+          showChapterBanner('BAB 3', 'KRISTAL PENJAGA');
+          queueSave('chapter3');
+        }
+      });
+    } else {
+      updateHud();
+    }
+  }
 }
 
 function beginFade(cb, dur = 0.24) {
@@ -1035,6 +1080,13 @@ function pickupItem(item) {
     AudioEngine.pickup();
     toast('Lentera Tua masuk tas');
     openDialog('Tas', Story.pickup.lantern);
+  } else if (item.id.indexOf('crystal') === 0) {
+    G.flags[item.id] = true;
+    AudioEngine.sparkle();
+    toast(crystalCount() >= 3
+      ? 'Ketiga kristal penjaga berkumpul!'
+      : 'Kristal penjaga ' + crystalCount() + '/3');
+    openDialog('Kristal', Story.cavePickup[item.id] || []);
   }
   updateHud();
   queueSave('item');
@@ -1047,6 +1099,7 @@ function talkNpc(npc) {
   else if (npc.id === 'sari') talkSari(npc);
   else if (npc.id === 'raka') talkRaka(npc);
   else if (npc.id === 'laras') talkLaras(npc);
+  else if (npc.id === 'guardian') talkGuardian(npc);
 }
 
 function talkBudi(npc) {
@@ -1114,15 +1167,40 @@ function talkLaras(npc) {
     ]);
     return;
   }
-  openDialog('Narasi', Story.towerIntro, {
+  if (!G.flags.ch2Done) {
+    openDialog('Narasi', Story.towerIntro, {
+      onEnd: () => {
+        openDialog('Ibu', Story.towerWords, {
+          onEnd: () => {
+            openDialog('Ibu', Story.towerCave, {
+              onEnd: () => {
+                G.flags.ch2Done = true;
+                updateHud();
+                toast('Gua Tersembunyi terbuka di utara bukit');
+                AudioEngine.success();
+                queueSave('chapter3-start');
+              }
+            });
+          }
+        });
+      }
+    });
+    return;
+  }
+  if (!allCrystals()) {
+    openDialog('Ibu', Story.towerReminder(storyState()));
+    return;
+  }
+  openDialog('Narasi', Story.towerFarewell, {
+    onEnd: () => startEnding()
+  });
+}
+
+function talkGuardian(npc) {
+  openDialog('Penjaga Gua', Story.guardian(storyState()), {
     onEnd: () => {
-      openDialog('Ibu', Story.towerWords, {
-        onEnd: () => {
-          openDialog('Narasi', Story.towerFarewell, {
-            onEnd: () => startEnding()
-          });
-        }
-      });
+      updateHud();
+      queueSave('guardian');
     }
   });
 }

@@ -340,6 +340,12 @@ const World = (() => {
     put(g, 13, h - 1, 'd');
     put(g, 14, h - 1, 'd');
 
+    // hidden cave opening at the top of the hill (Chapter 3)
+    put(g, 14, 0, 'd');
+    put(g, 15, 0, 'd');
+    put(g, 14, 1, 'd');
+    put(g, 15, 1, 'd');
+
     // winding hill path
     rect(g, 13, 20, 2, 6, 'd');
     rect(g, 7, 18, 8, 2, 'd');
@@ -427,17 +433,59 @@ const World = (() => {
         { id: 'signHill', x: tcx(12), y: tcy(22), label: 'Baca papan' }
       ],
       exits: [
-        { tx: 13, ty: h - 1, tw: 2, th: 1, to: 'village', spawn: { x: tcx(14), y: tcy(3) } }
+        { tx: 13, ty: h - 1, tw: 2, th: 1, to: 'village', spawn: { x: tcx(14), y: tcy(3) } },
+        // secret entrance to the hidden cave (Chapter 3)
+        { tx: 14, ty: 0, tw: 2, th: 1, to: 'cave', spawn: { x: tcx(9), y: tcy(9) }, requires: 'ch2Done' }
       ]
     };
   }
 
-  function createMaps() {
+  function buildCave() {
+    const w = 18, h = 12;
+    const g = grid(w, h, 'c');
+    // stone chamber inside solid rock walls
+    rect(g, 1, 1, w - 2, h - 2, 's');
+    // entrance / exit clearing at the bottom
+    put(g, 9, h - 1, 's');
+    put(g, 10, h - 1, 's');
+    // place crystals as items
+    const items = [
+      { id: 'crystal1', icon: 'crystal1', x: tcx(4), y: tcy(5), label: 'Ambil kristal biru' },
+      { id: 'crystal2', icon: 'crystal2', x: tcx(10), y: tcy(6), label: 'Ambil kristal hijau' },
+      { id: 'crystal3', icon: 'crystal3', x: tcx(7), y: tcy(9), label: 'Ambil kristal merah' }
+    ];
+    // guardian NPC, hidden until player enters cave
+    const npcs = [
+      { id: 'guardian', name: 'Penjaga Gua', x: tcx(9), y: tcy(3), tx: 9, ty: 3, dir: 'down', phase: 1.2, hidden: true }
+    ];
+    // exit back to hill
+    const exits = [
+      { tx: 9, ty: h-1, tw: 2, th: 1, to: 'hill', spawn: { x: tcx(14), y: tcy(1) } }
+    ];
+    return {
+      id: 'cave',
+      name: 'Gua Tersembunyi',
+      ambient: 'cave',
+      w, h,
+      tiles: g,
+      spawn: { x: tcx(9), y: tcy(9) },
+      props: [],
+      npcs,
+      items,
+      fireflies: [],
+      memories: [],
+      interactables: [],
+      exits
+    };
+  }
+
+function createMaps() {
     return {
       home: finalizeMap(buildHome()),
       village: finalizeMap(buildVillage()),
       forest: finalizeMap(buildForest()),
-      hill: finalizeMap(buildHill())
+      hill: finalizeMap(buildHill()),
+      cave: finalizeMap(buildCave())
     };
   }
 

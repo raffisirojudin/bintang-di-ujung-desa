@@ -71,6 +71,7 @@ function setupDebugOrTests() {
   if (mode === 'home') mapId = 'home';
   if (mode === 'forest') mapId = 'forest';
   if (mode === 'hill') mapId = 'hill';
+  if (mode === 'cave') mapId = 'cave';
   if (mode === 'dialog') mapId = 'village';
 
   if (mapId === 'village') {
@@ -106,6 +107,27 @@ function setupDebugOrTests() {
     const echo = G.maps.hill.npcs.find((n) => n.id === 'laras');
     if (echo) echo.hidden = m < 3;
     enterMap('hill', { x: tcx(14), y: tcy(24) });
+  } else if (mapId === 'cave') {
+    const cr = clamp(parseInt(params.get('cr'), 10) || 0, 0, 3);
+    G.flags.letterTaken = true;
+    G.flags.budiStarted = true;
+    G.flags.budiDone = true;
+    G.flags.sariDone = true;
+    G.flags.rakaDone = true;
+    G.flags.gateOpen = true;
+    G.flags.ch2Started = true;
+    G.flags.memory1 = true;
+    G.flags.memory2 = true;
+    G.flags.memory3 = true;
+    G.flags.ch2Done = true;
+    G.flags.caveEntered = true;
+    G.flags.crystal1 = cr >= 1;
+    G.flags.crystal2 = cr >= 2;
+    G.flags.crystal3 = cr >= 3;
+    const echo = G.maps.hill.npcs.find((n) => n.id === 'laras');
+    if (echo) echo.hidden = false;
+    G.maps.cave.items.forEach((item, i) => { item.taken = i < cr; });
+    enterMap('cave', { x: tcx(9), y: tcy(9) });
   }
 
   const px = parseFloat(params.get('x'));
@@ -310,6 +332,54 @@ function runQuestTests() {
   G.player.y = echo.y + 8;
   updateTarget();
   ok('cahaya ibu bisa diajak bicara',
+    G.target && G.target.kind === 'npc' && G.target.ref.id === 'laras');
+  if (G.target) useTarget(G.target);
+  advanceAllDialogs();
+  ok('Bab 3 terbuka setelah dialog ibu',
+    G.flags.ch2Done && !G.flags.ending);
+  ok('HUD pindah ke Bab 3', dom.chapterTag.textContent === 'BAB 3');
+  ok('HUD kristal dimulai 0/3', dom.questCount.textContent === '0/3');
+
+  // cave transition opens from the top of the hill
+  enterMap('hill', { x: tcx(14), y: tcy(0) });
+  G.player.grace = 0;
+  checkExits();
+  ok('celah gua memicu transisi', G.fade.active);
+  updateFade(0.3);
+  updateFade(0.3);
+  ok('masuk Gua Tersembunyi', G.mapId === 'cave' && G.flags.caveEntered);
+  ok('intro Bab 3 tampil', G.dialog.open);
+  advanceAllDialogs();
+  const guardian = G.maps.cave.npcs.find((n) => n.id === 'guardian');
+  ok('Penjaga Gua muncul', guardian && !guardian.hidden);
+  talkGuardian(guardian);
+  advanceAllDialogs();
+
+  const caveItems = G.maps.cave.items;
+  ok('gua punya 3 kristal', caveItems.length === 3);
+  for (let i = 0; i < caveItems.length; i++) {
+    const c = caveItems[i];
+    G.player.x = c.x;
+    G.player.y = c.y + 4;
+    updateTarget();
+    ok('kristal ' + (i + 1) + ' bisa ditargetkan',
+      G.target && G.target.kind === 'item' && G.target.ref === c);
+    if (G.target) useTarget(G.target);
+    advanceAllDialogs();
+    ok('kristal ' + (i + 1) + ' tersimpan',
+      G.flags[c.id] && crystalCount() === i + 1);
+  }
+  ok('ketiga kristal terkumpul', allCrystals());
+  ok('HUD kristal 3/3', dom.questCount.textContent === '3/3');
+
+  // return to the tower light for the true ending
+  enterMap('hill', { x: tcx(14), y: tcy(1) });
+  const echo2 = G.maps.hill.npcs.find((n) => n.id === 'laras');
+  ok('cahaya ibu tetap menunggu di puncak', echo2 && !echo2.hidden);
+  G.player.x = echo2.x;
+  G.player.y = echo2.y + 8;
+  updateTarget();
+  ok('cahaya ibu menerima kristal',
     G.target && G.target.kind === 'npc' && G.target.ref.id === 'laras');
   if (G.target) useTarget(G.target);
   advanceAllDialogs();
