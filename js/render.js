@@ -18,6 +18,12 @@ function getCamera() {
 }
 
 function render(t) {
+  // Re-apply the device-pixel transform every frame: resizing the canvas
+  // resets the context state, and some debug paths render before the next
+  // resize tick.
+  ctx.setTransform(canvasScaleX, 0, 0, canvasScaleY, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+
   if (G.scene === 'title') {
     renderTitle(t);
     return;

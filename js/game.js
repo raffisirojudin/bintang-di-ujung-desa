@@ -13,6 +13,11 @@ const VH = 180;
 const TILE = 16;
 const SPEED = 64;
 
+// The canvas backing store is rendered at device resolution, so keep the
+// logical-to-device scale here for render.js to apply every frame.
+let canvasScaleX = 1;
+let canvasScaleY = 1;
+
 const $ = (id) => document.getElementById(id);
 const dom = {
   frame: $('frame'),
@@ -407,13 +412,47 @@ function updatePauseSaveNote(extra) {
 function resizeStage() {
   const sw = window.innerWidth;
   const sh = window.innerHeight;
+  const dpr = Math.max(1, window.devicePixelRatio || 1);
+
   let s = Math.min((sw * 0.97) / VW, (sh * 0.94) / VH);
   if (s >= 2) s = Math.floor(s);
-  const w = Math.round(VW * s);
-  const h = Math.round(VH * s);
-  dom.frame.style.width = w + 'px';
-  dom.frame.style.height = h + 'px';
-  dom.frame.style.setProperty('--s', s.toFixed(2));
+  // Keep the stage at a sane size on very large displays.
+  s = Math.min(s, 6);
+
+  let cssW = Math.round(VW * s);
+  let cssH = Math.round(VH * s);
+
+  // Render into a backing store sized in real device pixels. A small canvas
+  // stretched to a fractional CSS scale can leave a one-scanline seam across
+  // the whole screen on some GPUs, so we never let the compositor resample.
+  let bw = Math.max(VW, Math.round(cssW * dpr));
+  let bh = Math.max(VH, Math.round(cssH * dpr));
+
+  // When the device size is close to a whole number of game pixels, snap to
+  // it so every art pixel is exactly the same size (crisper pixel art).
+  const k = Math.round(bw / VW);
+  const nearK = k >= 1 &&
+    Math.abs(VW * k - bw) <= bw * 0.08 &&
+    Math.abs(VH * k - bh) <= bh * 0.08;
+  if (nearK && (VW * k) / dpr <= sw && (VH * k) / dpr <= sh) {
+    bw = VW * k;
+    bh = VH * k;
+  }
+  cssW = bw / dpr;
+  cssH = bh / dpr;
+
+  dom.frame.style.width = cssW + 'px';
+  dom.frame.style.height = cssH + 'px';
+  dom.frame.style.setProperty('--s', (cssW / VW).toFixed(2));
+
+  if (canvas.width !== bw || canvas.height !== bh) {
+    canvas.width = bw;
+    canvas.height = bh;
+  }
+  canvasScaleX = bw / VW;
+  canvasScaleY = bh / VH;
+  ctx.setTransform(canvasScaleX, 0, 0, canvasScaleY, 0, 0);
+  ctx.imageSmoothingEnabled = false;
 }
 
 function buildSlots() {
